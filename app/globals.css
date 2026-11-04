@@ -1,6 +1,18 @@
 @import "tailwindcss";
 
+/* Workspace rhythm: quiet navigation around a cinematic focal point. */
+.workspace-content { display: flex; flex-direction: column; gap: 22px; min-width: 0; width: 100%; }
+#workspace-content { scroll-margin-top: 20px; }
+@media (min-width: 1100px) {
+  main.app-shell { display: grid; grid-template-columns: 242px minmax(0, 1fr); align-items: start; gap: 0; max-width: none; padding: 0; }
+  .workspace-content { padding: 24px 36px 32px; max-width: 1460px; margin-inline: auto; }
+  .workspace-content .app-header { min-height: 49px; justify-content: flex-end; padding-bottom: 16px; }
+  .workspace-content .app-header > div:first-child, .workspace-content .dashboard-tabs { display: none; }
+}
+
 :root {
+  --workspace-rail: #eeede8;
+  --workspace-selected: #e3e2dc;
   --f1-red: #e10600;
   --asphalt: #1a1f23;
   --carbon-fiber: #2c2e31;
@@ -24,10 +36,12 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --background: #0d1118;
-    --foreground: #f6f8fb;
-    --panel: rgba(20, 25, 34, 0.78);
-    --panel-strong: rgba(28, 34, 45, 0.92);
+    --workspace-rail: #171819;
+    --workspace-selected: #292b2c;
+    --background: #202122;
+    --foreground: #eeefeb;
+    --panel: #242627;
+    --panel-strong: #292b2c;
     --muted: rgba(210, 218, 230, 0.7);
     --line: rgba(255, 255, 255, 0.1);
     --surface: rgba(255, 255, 255, 0.055);
@@ -40,11 +54,13 @@
 }
 
 :root[data-theme="dark"] {
+  --workspace-rail: #171819;
+  --workspace-selected: #292b2c;
   color-scheme: dark;
-  --background: #0d1118;
-  --foreground: #f6f8fb;
-  --panel: rgba(20, 25, 34, 0.78);
-  --panel-strong: rgba(28, 34, 45, 0.92);
+  --background: #202122;
+  --foreground: #eeefeb;
+  --panel: #242627;
+  --panel-strong: #292b2c;
   --muted: rgba(210, 218, 230, 0.7);
   --line: rgba(255, 255, 255, 0.1);
   --surface: rgba(255, 255, 255, 0.055);
@@ -87,24 +103,16 @@ body::after {
 }
 
 body::before {
-  background:
-    linear-gradient(135deg, rgba(225, 6, 0, 0.045), transparent 28%),
-    linear-gradient(180deg, #faf9f6 0%, #f4f3ef 46%, #eceae5 100%);
+  background: var(--background);
 }
 
 :root[data-theme="dark"] body::before {
-  background:
-    linear-gradient(135deg, rgba(225, 6, 0, 0.12), transparent 30%),
-    linear-gradient(225deg, rgba(0, 161, 155, 0.1), transparent 32%),
-    linear-gradient(180deg, #111722 0%, #0d1118 56%, #080b10 100%);
+  background: var(--background);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) body::before {
-    background:
-      linear-gradient(135deg, rgba(225, 6, 0, 0.12), transparent 30%),
-      linear-gradient(225deg, rgba(0, 161, 155, 0.1), transparent 32%),
-      linear-gradient(180deg, #111722 0%, #0d1118 56%, #080b10 100%);
+    background: var(--background);
   }
 }
 

@@ -73,6 +73,7 @@ import { PitWallAiPanel } from "@/components/pit-wall-ai";
 import { DashboardCommandMenu } from "@/components/dashboard-command-menu";
 import { CockpitStatus } from "@/components/cockpit-status";
 import { DriverShowcase } from "@/components/driver-showcase";
+import { WorkspaceNavigation, WorkspaceHeading } from "@/components/workspace-navigation";
 import type { PitWallMode } from "@/lib/pit-wall-ai";
 import { formatBriefDate } from "@/lib/pit-wall-presentation";
 import { briefCheckpointKey, listBriefCheckpoints, updateBriefCheckpoint, type BriefCheckpoints, type BriefLibraryEntry } from "@/lib/brief-checkpoints";
@@ -5418,6 +5419,9 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
       style={themeStyle}
       className="app-shell mx-auto flex min-h-screen max-w-[1540px] flex-col gap-4 px-3 py-3 sm:gap-5 sm:px-6 sm:py-5 lg:px-8 lg:py-6"
     >
+      <WorkspaceNavigation active={activeTab} season={data.season} driver={selectedDriver} savedCount={briefLibrary.length}
+        onChange={setActiveTab} onBrief={() => { setBriefMode("driver-focus"); setActiveTab("analysis"); }} />
+      <div id="workspace-content" className="workspace-content">
       <header className="app-header relative z-40 flex flex-col items-stretch justify-between gap-3 border-b border-[var(--line)] pb-3 sm:flex-row sm:items-center sm:gap-4">
         <div className="flex min-w-0 items-center gap-3 sm:gap-4">
           <div className="grid h-9 w-9 shrink-0 place-items-center bg-[var(--team-accent)] text-[11px] font-black tracking-[-0.04em] text-[var(--theme-on-accent)] sm:h-10 sm:w-10">
@@ -5517,6 +5521,7 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
       ) : null}
 
       <DashboardTabs activeTab={activeTab} onChange={setActiveTab} />
+      <WorkspaceHeading active={activeTab} season={data.season}/>
 
       {activeTab === "live" || activeTab === "season" ? <WidgetBoundary label="Driver showcase">
         <DriverShowcase dashboard={data} driver={selectedDriver} onSelect={selectDriver}
@@ -5700,6 +5705,7 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
           OpenF1, F1 GraphQL, Motorsport, The Race, Reddit, X-ready
         </span>
       </footer>
+      </div>
     </main>
   );
 }
