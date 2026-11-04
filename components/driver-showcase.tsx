@@ -5,12 +5,12 @@ import Image from "next/image";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Pause, Play, ScanLine, X } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { DashboardData, DriverInsight } from "@/lib/types";
-import { dossierColor, dossierLap, dossierPortrait, getDriverRaceSnapshot } from "@/lib/driver-dossier";
+import { createDriverDossier, dossierColor, dossierLap, dossierPortrait, type DriverDossier } from "@/lib/driver-dossier";
+import { DriverComparison } from "./driver-comparison";
 import { formatBriefDate } from "@/lib/pit-wall-presentation";
 import styles from "./driver-showcase.module.css";
 
 const CarScene = dynamic(() => import("./driver-car-scene"), { ssr: false });
-type RaceSnapshot = ReturnType<typeof getDriverRaceSnapshot>;
 
 function Portrait({ driver }: { driver: DriverInsight }) {
   const [failures, setFailures] = useState(0);
@@ -25,7 +25,8 @@ function Stat({ label, value }: { label: string; value: string | number }) {
   return <div className={styles.stat}><dt>{label}</dt><dd>{value}</dd></div>;
 }
 
-function RaceDialog({ driver, race, onClose }: { driver: DriverInsight; race: RaceSnapshot; onClose: () => void }) {
+function RaceDialog({ dossier, onClose }: { dossier: DriverDossier; onClose: () => void }) {
+  const { driver, race } = dossier;
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const [view, setView] = useState("Timing");
@@ -38,7 +39,7 @@ function RaceDialog({ driver, race, onClose }: { driver: DriverInsight; race: Ra
   return <dialog ref={ref} className={styles.dialog} aria-labelledby="race-dossier-title" aria-describedby="race-dossier-context" onClose={onClose}
     onKeyDown={(event) => {
       if (event.key !== "Tab") return;
-      const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>("button");
+      const buttons = event.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled), select:not(:disabled)");
       const first = buttons[0], last = buttons[buttons.length - 1];
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
@@ -50,9 +51,9 @@ function RaceDialog({ driver, race, onClose }: { driver: DriverInsight; race: Ra
     <div className={styles.dialogHeader}><div><span className={styles.eyebrow}>Race dossier / {driver.abbreviation}</span><h2 id="race-dossier-title">{driver.fullName}</h2></div>
       <button aria-label="Close race stats" onClick={() => ref.current?.close()}><X size={20}/></button></div>
     <p id="race-dossier-context" className={styles.context}>{race.session ? `${race.session.circuitName} / ${race.session.sessionName} · ${formatBriefDate(race.session.dateStart)}` : "No session context available"}</p>
-    <div className={styles.provenance}><span>{race.status === "live" ? "Live-source snapshot" : `${race.status} snapshot`}</span><span>Frozen on open · not live telemetry</span></div>
-    <div className={styles.viewSwitch} role="group" aria-label="Race stats view">{["Timing", "Sectors", "Strategy"].map(label => <button key={label} aria-pressed={view === label} onClick={() => setView(label)}>{label}</button>)}</div>
-    {!entry ? <p className={styles.empty}>No timing record for this driver in the supplied session. Another driver’s data is never substituted.</p> : <>
+    <div className={styles.provenance}><span>Timing: {race.status === "live" ? "live-source snapshot" : `${race.status} snapshot`}</span><span>Frozen on open · not live telemetry</span></div>
+    <div className={styles.viewSwitch} role="group" aria-label="Race stats view">{["Timing", "Sectors", "Strategy", "Compare"].map(label => <button key={label} aria-pressed={view === label} onClick={() => setView(label)}>{label}</button>)}</div>
+    {view === "Compare" ? <DriverComparison dossier={dossier}/> : !entry ? <p className={styles.empty}>No timing record for this driver in the supplied session. Another driver’s data is never substituted.</p> : <>
       {view === "Timing" && <dl className={styles.raceStats}>
         <Stat label="Session position" value={`P${entry.position}`}/><Stat label="Best lap" value={dossierLap(entry.bestLap)}/>
         <Stat label="Last lap" value={dossierLap(entry.lastLap)}/><Stat label="Gap to leader" value={entry.position === 1 ? "Leader" : typeof entry.gapToLeader === "number" ? `+${entry.gapToLeader.toFixed(3)}s` : entry.gapToLeader ?? "—"}/>
@@ -73,7 +74,7 @@ export function DriverShowcase({ dashboard, driver, onSelect, onBrief }: {
 }) {
   const [paused, setPaused] = useState(false);
   const [graphicsEnabled, setGraphicsEnabled] = useState(true);
-  const [popup, setPopup] = useState<{driver: DriverInsight; race: RaceSnapshot} | null>(null);
+  const [popup, setPopup] = useState<DriverDossier | null>(null);
   if (!driver) return null;
   const color = dossierColor(driver.teamColor);
   const index = dashboard.standings.findIndex(item => item.id === driver.id);
@@ -96,7 +97,7 @@ export function DriverShowcase({ dashboard, driver, onSelect, onBrief }: {
         <div className={styles.rank}><span><small>CHAMPIONSHIP</small><strong>P{driver.standingPosition}</strong></span><span><b>{driver.points}</b><small>POINTS</small></span></div>
         <dl className={styles.career}><Stat label="Career wins" value={driver.totalRaceWins}/><Stat label="Podiums" value={driver.totalPodiums}/><Stat label="Poles" value={driver.totalPolePositions}/></dl>
         <p className={styles.factsNote}>Recorded career totals. No synthetic player ratings.</p>
-        <button className={styles.primary} onClick={() => setPopup({driver, race:getDriverRaceSnapshot(dashboard, driver.id)})} aria-haspopup="dialog">Race stats <ArrowUpRight size={18}/></button>
+        <button className={styles.primary} onClick={() => setPopup(createDriverDossier(dashboard, driver.id))} aria-haspopup="dialog">Race stats <ArrowUpRight size={18}/></button>
         <button className={styles.secondary} onClick={onBrief}>Open driver briefing <ArrowUpRight size={15}/></button>
         <span className={styles.snapshot}>Snapshot {formatBriefDate(dashboard.generatedAt)}</span>
       </div>
@@ -107,6 +108,6 @@ export function DriverShowcase({ dashboard, driver, onSelect, onBrief }: {
         <select aria-label="Showcase driver" value={driver.id} onChange={event => onSelect(event.target.value)}>{dashboard.standings.map(item => <option key={item.id} value={item.id}>{item.fullName} · {item.teamName}</option>)}</select>
         <button aria-label="Next driver" onClick={() => step(1)}><ChevronRight size={17}/></button></div>
     </div>
-    {popup && <RaceDialog driver={popup.driver} race={popup.race} onClose={() => setPopup(null)}/>}
+    {popup && <RaceDialog dossier={popup} onClose={() => setPopup(null)}/>}
   </section>;
 }

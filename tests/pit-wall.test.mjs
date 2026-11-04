@@ -37,7 +37,47 @@ const { searchDashboardCommands } = loadModule("lib/dashboard-commands.ts");
 const { summarizeSourceHealth, scheduleContext } = loadModule("lib/cockpit-status.ts");
 const { briefCheckpointKey, updateBriefCheckpoint, compareBriefEvidence, listBriefCheckpoints } = loadModule("lib/brief-checkpoints.ts");
 const { createTextDownload } = loadModule("lib/text-export.ts");
-const { getDriverRaceSnapshot, dossierLap, dossierColor, dossierPortrait } = loadModule("lib/driver-dossier.ts");
+const { getDriverRaceSnapshot, dossierLap, dossierColor, dossierPortrait, createDriverDossier, preferredOpponent, bestLapDeltaMs } = loadModule("lib/driver-dossier.ts");
+
+test("matchup captures independent frozen records and defaults to a known teammate", () => {
+  const dashboard = { season: 2026, generatedAt: "2026-10-03T00:00:00Z",
+    standings: [{ id: "a", teamName: "Ferrari", points: 100 }, { id: "b", teamName: "Mercedes", points: 90 }, { id: "c", teamName: "Ferrari", points: 80 }],
+    timingTower: { session: { sessionKey: 10 }, status: "cached", entries: [{ driverId: "a", bestLap: 90 }, { driverId: "c", bestLap: 91 }] },
+    strategy: { session: null, drivers: [] },
+  };
+  const dossier = createDriverDossier(dashboard, "a");
+  assert.equal(preferredOpponent(dossier).driver.id, "c");
+  assert.deepEqual(dossier.opponents.map(item => item.driver.id), ["b", "c"]);
+  dashboard.standings[0].points = 200;
+  dashboard.timingTower.entries[0].bestLap = 85;
+  dashboard.timingTower.session.sessionKey = 11;
+  assert.equal(dossier.driver.points, 100);
+  assert.equal(dossier.race.entry.bestLap, 90);
+  assert.equal(dossier.race.session.sessionKey, 10);
+  assert.equal(createDriverDossier(dashboard, "missing"), null);
+});
+
+test("unknown constructors never imply a teammate and empty fields stay empty", () => {
+  const dossier = { driver: { id: "a", teamName: "Constructor unavailable" }, opponents: [
+    { driver: { id: "b", teamName: "Ferrari" } }, { driver: { id: "c", teamName: "Constructor unavailable" } },
+  ] };
+  assert.equal(preferredOpponent(dossier).driver.id, "b");
+  assert.equal(preferredOpponent({ ...dossier, opponents: [] }), null);
+});
+
+test("best-lap delta compares integer milliseconds only within trustworthy matching sessions", () => {
+  const left = { session: { sessionKey: 10 }, status: "cached", entry: { driverId: "a", bestLap: 90.123 } };
+  const right = { ...left, entry: { driverId: "b", bestLap: 91.234 } };
+  assert.equal(bestLapDeltaMs(left, right), -1111);
+  assert.equal(bestLapDeltaMs(right, left), 1111);
+  assert.equal(bestLapDeltaMs(left, { ...right, entry: { driverId: "b", bestLap: 90.123 } }), 0);
+  for (const changed of [
+    { ...right, session: null }, { ...right, session: { sessionKey: 11 } }, { ...right, entry: null },
+    { ...right, status: "simulated" }, { ...right, status: "fallback" }, { ...right, status: "empty" },
+    { ...right, entry: { driverId: "a", bestLap: 91 } },
+    ...[null, 0, -1, NaN, Infinity].map(bestLap => ({ ...right, entry: { driverId: "b", bestLap } })),
+  ]) assert.equal(bestLapDeltaMs(left, changed), null);
+});
 
 test("reveal portrait upgrades only the supplied trusted image rendition", () => {
   assert.equal(dossierPortrait("https://media.formula1.com/drivers/name.png.transform/1col/image.png"), "https://media.formula1.com/drivers/name.png.transform/5col/image.png");
