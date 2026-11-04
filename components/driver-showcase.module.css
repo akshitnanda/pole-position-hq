@@ -13,6 +13,7 @@
 .identity > span { color: #c0cedf; }
 .identity h2 { font-size: clamp(32px, 6cqw, 68px); text-transform: uppercase; font-weight: 850; letter-spacing: -.065em; line-height: .94; margin-top: 14px; text-shadow: 0 3px 28px #03060b; overflow-wrap: anywhere; }
 .identity h2 > span { display: block; font-weight: 400; font-size: .47em; letter-spacing: -.03em; margin-bottom: 6px; }
+.identity h2:focus-visible { outline: 2px solid var(--driver-color); outline-offset: 8px; }
 .scene { position: absolute; left: -4%; right: 20%; top: 100px; bottom: 9px; z-index: 1; pointer-events: none; }
 .scene canvas { display: block; width: 100%; height: 100%; }
 .portrait { position: absolute; right: 0; top: 55px; bottom: 49px; width: 30%; z-index: 2; filter: drop-shadow(-12px 0 25px #0007); mask-image: linear-gradient(black 72%, transparent); }

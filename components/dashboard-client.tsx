@@ -73,6 +73,7 @@ import { PitWallAiPanel } from "@/components/pit-wall-ai";
 import { DashboardCommandMenu } from "@/components/dashboard-command-menu";
 import { CockpitStatus } from "@/components/cockpit-status";
 import { DriverShowcase } from "@/components/driver-showcase";
+import { DriverGrid } from "@/components/driver-grid";
 import { WorkspaceNavigation, WorkspaceHeading } from "@/components/workspace-navigation";
 import type { PitWallMode } from "@/lib/pit-wall-ai";
 import { formatBriefDate } from "@/lib/pit-wall-presentation";
@@ -5536,6 +5537,14 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
         <DriverShowcase dashboard={data} driver={selectedDriver} onSelect={selectDriver}
           onBrief={() => { setBriefMode("driver-focus"); setActiveTab("analysis"); }} />
       </WidgetBoundary> : null}
+
+      {activeTab === "live" && driverStudio && <DriverGrid drivers={data.standings} selectedId={effectiveSelectedDriverId} season={data.season} onSelect={(id) => {
+        selectDriver(id);
+        window.requestAnimationFrame(() => {
+          document.getElementById("driver-showcase")?.scrollIntoView({ block: "start", behavior: "instant" });
+          document.getElementById("driver-showcase-name")?.focus({ preventScroll: true });
+        });
+      }}/>}
 
       <CockpitStatus dashboard={data} driver={selectedDriver}
         onBrief={(mode) => { setBriefMode(mode); setActiveTab("analysis"); }} />

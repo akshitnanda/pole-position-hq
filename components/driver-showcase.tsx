@@ -53,13 +53,13 @@ function RaceDialog({ dossier, onClose }: { dossier: DriverDossier; onClose: () 
     <p id="race-dossier-context" className={styles.context}>{race.session ? `${race.session.circuitName} / ${race.session.sessionName} · ${formatBriefDate(race.session.dateStart)}` : "No session context available"}</p>
     <div className={styles.provenance}><span>Timing: {race.status === "live" ? "live-source snapshot" : `${race.status} snapshot`}</span><span>Frozen on open · not live telemetry</span></div>
     <div className={styles.viewSwitch} role="group" aria-label="Race stats view">{["Timing", "Sectors", "Strategy", "Compare"].map(label => <button key={label} aria-pressed={view === label} onClick={() => setView(label)}>{label}</button>)}</div>
-    {view === "Compare" ? <DriverComparison dossier={dossier}/> : !entry ? <p className={styles.empty}>No timing record for this driver in the supplied session. Another driver’s data is never substituted.</p> : <>
-      {view === "Timing" && <dl className={styles.raceStats}>
+    {view === "Compare" ? <DriverComparison dossier={dossier}/> : !entry && view !== "Strategy" ? <p className={styles.empty}>No timing record for this driver in the supplied session. Another driver’s data is never substituted.</p> : <>
+      {view === "Timing" && entry && <dl className={styles.raceStats}>
         <Stat label="Session position" value={`P${entry.position}`}/><Stat label="Best lap" value={dossierLap(entry.bestLap)}/>
         <Stat label="Last lap" value={dossierLap(entry.lastLap)}/><Stat label="Gap to leader" value={entry.position === 1 ? "Leader" : typeof entry.gapToLeader === "number" ? `+${entry.gapToLeader.toFixed(3)}s` : entry.gapToLeader ?? "—"}/>
         <Stat label="Compound" value={entry.compound ?? "—"}/><Stat label="Race status" value={entry.raceStatus}/>
       </dl>}
-      {view === "Sectors" && <><dl className={styles.raceStats}>{(["sector1", "sector2", "sector3"] as const).map((key, index) => <Stat key={key} label={`Sector ${index + 1} · ${entry.sectorStates[key].replaceAll("-", " ")}`} value={entry.sectors[key] == null ? "—" : `${entry.sectors[key].toFixed(3)}s`}/>)}</dl><p className={styles.context}>Recorded sector values from this timing snapshot, not a predicted or combined best lap.</p></>}
+      {view === "Sectors" && entry && <><dl className={styles.raceStats}>{(["sector1", "sector2", "sector3"] as const).map((key, index) => <Stat key={key} label={`Sector ${index + 1} · ${entry.sectorStates[key].replaceAll("-", " ")}`} value={entry.sectors[key] == null ? "—" : `${entry.sectors[key].toFixed(3)}s`}/>)}</dl><p className={styles.context}>Recorded sector values from this timing snapshot, not a predicted or combined best lap.</p></>}
       {view === "Strategy" && <>{race.strategy?.stints.length ? <>
         <div className={styles.stints}>{race.strategy.stints.map(stint => <div key={stint.stintNumber}><span>Stint {stint.stintNumber}</span><strong>{stint.compound ?? "Unknown"}</strong><span>Laps {stint.lapStart}–{stint.lapEnd ?? "?"}</span></div>)}</div>
         <p className={styles.context}>Strategy source: {race.strategyStatus}. Observed stints from the same session; not a pit-window prediction.</p>
@@ -79,12 +79,12 @@ export function DriverShowcase({ dashboard, driver, onSelect, onBrief }: {
   const color = dossierColor(driver.teamColor);
   const index = dashboard.standings.findIndex(item => item.id === driver.id);
   const step = (direction: number) => onSelect(dashboard.standings[(index + direction + dashboard.standings.length) % dashboard.standings.length].id);
-  return <section className={styles.showcase} style={{ "--driver-color": color } as CSSProperties} aria-label="Driver showcase">
+  return <section id="driver-showcase" className={styles.showcase} style={{ "--driver-color": color } as CSSProperties} aria-label="Driver showcase">
     <div className={styles.topline}><span><i/> THE GRID / {dashboard.season}</span><span>Driver collection <b>{String(index + 1).padStart(2, "0")}</b> / {dashboard.standings.length}</span></div>
     <div className={styles.layout}>
       <div className={styles.stage}>
         <div className={styles.watermark} aria-hidden="true">{driver.abbreviation}</div>
-        <div key={`identity-${driver.id}`} className={styles.identity}><span className={styles.eyebrow}>{driver.teamName} / #{driver.permanentNumber}</span><h2><span>{driver.firstName}</span>{driver.lastName}</h2></div>
+        <div key={`identity-${driver.id}`} className={styles.identity}><span className={styles.eyebrow}>{driver.teamName} / #{driver.permanentNumber}</span><h2 id="driver-showcase-name" tabIndex={-1}><span>{driver.firstName}</span>{driver.lastName}</h2></div>
         <div className={styles.scene}><CarScene color={color} paused={paused || Boolean(popup)} enabled={graphicsEnabled}/></div>
         <Portrait key={`portrait-${driver.id}`} driver={driver}/>
         <div className={styles.stageFooter}><span>Concept car<br/><small>Illustration, not team geometry or telemetry</small></span><div className={styles.sceneControls}>

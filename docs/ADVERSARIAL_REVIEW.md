@@ -19,6 +19,8 @@
 
 ## Evidence and outstanding acceptance
 
+Pass 3 adds a searchable driver collection so Studio supports browsing beyond its dropdown. Card selection returns focus and scroll position to the selected reveal. A separate dossier defect was corrected: a missing timing row no longer suppresses strategy from the same session. These interaction and responsive changes still require visual acceptance below.
+
 Existing regression tests cover evidence scoping, frozen comparisons, transport failure, refresh preservation and exports. Run `npm run check` for tests, lint, TypeScript and production build.
 
 Visual and interaction acceptance remains pending. The previous computer-use session stopped at its browser-URL verification check, so this review does not claim screenshot or interaction verification. Required checks: 390px, 768px and desktop widths; 600px-high desktop rail; long driver names; repeated Saved Briefs navigation; Studio switching; keyboard focus after library navigation; static artwork fallback.
