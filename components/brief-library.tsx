@@ -1,23 +1,31 @@
 "use client";
 
 import { ArrowUpRight, Bookmark, Download, Search } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { BriefLibraryEntry } from "@/lib/brief-checkpoints";
 import { formatBriefDate } from "@/lib/pit-wall-presentation";
 import styles from "./brief-library.module.css";
 
-export function BriefLibrary({ entries, activeKey, onOpen, onExport, onExportAll }: {
+export function BriefLibrary({ entries, activeKey, onOpen, onExport, onExportAll, openRequest = 0, onOpened }: {
   entries: BriefLibraryEntry[]; activeKey: string;
   onOpen: (entry: BriefLibraryEntry) => void; onExport: (entry: BriefLibraryEntry) => void;
-  onExportAll: () => void;
+  onExportAll: () => void; openRequest?: number; onOpened?: () => void;
 }) {
   const [query, setQuery] = useState("");
+  const library = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (!openRequest || !library.current) return;
+    library.current.open = true;
+    library.current.scrollIntoView({ block: "start", behavior: "instant" });
+    (library.current.querySelector<HTMLElement>("input") ?? library.current.querySelector<HTMLElement>("summary"))?.focus({ preventScroll: true });
+    onOpened?.();
+  }, [openRequest, onOpened]);
   const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   const results = entries.filter((entry) => {
     const text = `${entry.label} ${entry.season} ${entry.record.brief.selectionMethod === "nim" ? "NVIDIA ordered" : "Snapshot order"}`.toLocaleLowerCase();
     return terms.every((term) => text.includes(term));
   });
-  return <details className={styles.library}>
+  return <details ref={library} className={styles.library}>
     <summary><Bookmark size={14} /> Saved briefs <span>{entries.length} in this tab</span></summary>
     <div className={styles.body}>
       <p>Return to a checkpoint with its original driver, mode and evidence. Newest snapshots first. Reloading the page clears this library.</p>

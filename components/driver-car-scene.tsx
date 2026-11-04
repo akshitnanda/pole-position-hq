@@ -20,6 +20,15 @@ export default function DriverCarScene({ color, paused, enabled }: { color: stri
       try { renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "low-power" }); }
       catch { setStatus("static"); return; }
       const scene = new T.Scene();
+      // Initialization can fail after context creation; release partial scenes too.
+      cleanup = () => {
+        scene.traverse(object => { if (object instanceof T.Mesh) {
+          object.geometry.dispose();
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          materials.forEach(material => material.dispose());
+        } });
+        renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove();
+      };
       const camera = new T.PerspectiveCamera(34, 1, .1, 50);
       camera.position.set(5.1, 3.1, 5.9);
       camera.lookAt(0, .25, 0);
@@ -110,7 +119,7 @@ export default function DriverCarScene({ color, paused, enabled }: { color: stri
         [paint, carbon, rubber, chrome, glow].forEach((material) => material.dispose());
         renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove();
       };
-    }).catch(() => { if (!disposed) setStatus("static"); });
+    }).catch(() => { cleanup(); cleanup = () => {}; if (!disposed) setStatus("static"); });
     return () => { disposed = true; cleanup(); };
   }, [color, enabled]);
   return <div aria-hidden="true" style={{ position: "absolute", inset: 0 }}>

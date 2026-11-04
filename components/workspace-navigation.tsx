@@ -12,9 +12,9 @@ const views = [
   { id: "season", label: "Season archive", detail: "Standings & drivers", icon: Trophy, title: "Every point tells a story.", description: "Explore the grid, compare drivers, and follow the championship." },
 ] as const;
 
-export function WorkspaceNavigation({ active, season, driver, savedCount, onChange, onBrief }: {
+export function WorkspaceNavigation({ active, season, driver, savedCount, onChange, onBrief, onSavedBriefs }: {
   active: Workspace; season: number; driver: DriverInsight | null; savedCount: number;
-  onChange: (view: Workspace) => void; onBrief: () => void;
+  onChange: (view: Workspace) => void; onBrief: () => void; onSavedBriefs: () => void;
 }) {
   return <aside className={styles.sidebar} aria-label="Workspace sidebar">
     <a href="#workspace-content" className={styles.brand}><span>P1</span><div>Pole Position<small>The race intelligence workspace</small></div></a>
@@ -23,7 +23,7 @@ export function WorkspaceNavigation({ active, season, driver, savedCount, onChan
     <nav aria-label="Race workspaces">{views.map((view, index) => <button key={view.id} aria-current={active === view.id ? "page" : undefined} onClick={() => onChange(view.id)}>
       <view.icon size={17}/><span>{view.label}<small>{view.detail}</small></span><kbd>{index + 1}</kbd>
     </button>)}</nav>
-    <div className={styles.collection}><span className={styles.label}>Your collection</span><button onClick={() => onChange("analysis")}><span>Saved briefs</span><b>{savedCount}</b></button><p>Checkpoints from this session.</p></div>
+    <div className={styles.collection}><span className={styles.label}>Your collection</span><button onClick={onSavedBriefs}><span>Saved briefs</span><b>{savedCount}</b></button><p>Checkpoints from this session.</p></div>
     <div className={styles.bottom}>{driver && <button className={styles.following} onClick={onBrief}><span className={styles.monogram}>{driver.abbreviation}</span><span><small>Following</small><strong>{driver.fullName}</strong><small>{driver.teamName}</small></span><ArrowUpRight size={15}/></button>}<p>Built for a closer look.</p></div>
   </aside>;
 }

@@ -35,11 +35,11 @@ function Receipt({ item }: { item: PitWallEvidence }) {
   </details>;
 }
 
-export function PitWallAiPanel({ dashboard, selectedDriver, onSelectDriver, mode, onModeChange: setMode, records, onSaveRecord, libraryEntries, onOpenCheckpoint }: {
+export function PitWallAiPanel({ dashboard, selectedDriver, onSelectDriver, mode, onModeChange: setMode, records, onSaveRecord, libraryEntries, onOpenCheckpoint, libraryOpenRequest = 0, onLibraryOpened }: {
   dashboard: DashboardData; selectedDriver: DriverInsight | null; onSelectDriver: (driverId: string) => void;
   mode: PitWallMode; onModeChange: (mode: PitWallMode) => void;
   records: BriefCheckpoints; onSaveRecord: (key: string, record?: BriefRecord) => void;
-  libraryEntries: BriefLibraryEntry[]; onOpenCheckpoint: (entry: BriefLibraryEntry) => void;
+  libraryEntries: BriefLibraryEntry[]; onOpenCheckpoint: (entry: BriefLibraryEntry) => void; libraryOpenRequest?: number; onLibraryOpened?: () => void;
 }) {
   const [status, setStatus] = useState<NimStatus | null>(null);
   const [statusError, setStatusError] = useState(false);
@@ -151,7 +151,7 @@ export function PitWallAiPanel({ dashboard, selectedDriver, onSelectDriver, mode
         <button onClick={() => exportBrief()} disabled={!record} aria-haspopup="dialog"><Download size={15} /> Export</button>
       </div>
     </header>
-    <BriefLibrary entries={libraryEntries} activeKey={recordKey}
+    <BriefLibrary entries={libraryEntries} activeKey={recordKey} openRequest={libraryOpenRequest} onOpened={onLibraryOpened}
       onOpen={(entry) => { onOpenCheckpoint(entry); setQuery(""); setEvidenceKind("all"); setCopyState("idle"); }}
       onExport={(entry) => exportBrief(entry.record, entry.mode)}
       onExportAll={() => setExportDocument({ title: `Export ${libraryEntries.length} saved briefs`, text: buildBriefLibraryText(libraryEntries), filename: "pole-position-saved-briefing-pack.txt" })} />

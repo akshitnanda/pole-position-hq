@@ -4867,6 +4867,8 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
   const [debugMode, setDebugMode] = useState(false);
   const [briefMode, setBriefMode] = useState<PitWallMode>("race-brief");
   const [briefCheckpoints, setBriefCheckpoints] = useState<BriefCheckpoints>({});
+  const [libraryOpenRequest, setLibraryOpenRequest] = useState(0);
+  const [driverStudio, setDriverStudio] = useState(false);
   const briefLibrary = useMemo(() => listBriefCheckpoints(briefCheckpoints, data.standings, data.season),
     [briefCheckpoints, data.standings, data.season]);
   const [notificationPermission, setNotificationPermission] = useState<
@@ -5420,7 +5422,8 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
       className="app-shell mx-auto flex min-h-screen max-w-[1540px] flex-col gap-4 px-3 py-3 sm:gap-5 sm:px-6 sm:py-5 lg:px-8 lg:py-6"
     >
       <WorkspaceNavigation active={activeTab} season={data.season} driver={selectedDriver} savedCount={briefLibrary.length}
-        onChange={setActiveTab} onBrief={() => { setBriefMode("driver-focus"); setActiveTab("analysis"); }} />
+        onChange={setActiveTab} onBrief={() => { setBriefMode("driver-focus"); setActiveTab("analysis"); }}
+        onSavedBriefs={() => { setActiveTab("analysis"); setLibraryOpenRequest(value => value + 1); }} />
       <div id="workspace-content" className="workspace-content">
       <header className="app-header relative z-40 flex flex-col items-stretch justify-between gap-3 border-b border-[var(--line)] pb-3 sm:flex-row sm:items-center sm:gap-4">
         <div className="flex min-w-0 items-center gap-3 sm:gap-4">
@@ -5523,7 +5526,13 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
       <DashboardTabs activeTab={activeTab} onChange={setActiveTab} />
       <WorkspaceHeading active={activeTab} season={data.season}/>
 
-      {activeTab === "live" || activeTab === "season" ? <WidgetBoundary label="Driver showcase">
+      {activeTab === "live" && <div className="race-view-switch" role="group" aria-label="Race room view">
+        <div><button aria-pressed={!driverStudio} onClick={() => setDriverStudio(false)}><Radio size={14}/>Race desk</button>
+        <button aria-pressed={driverStudio} onClick={() => setDriverStudio(true)}><Users size={14}/>Driver studio</button></div>
+        <span>{driverStudio ? "Explore the grid in 3D. Open a dossier to compare drivers." : "Session timing and race control, with source context."}</span>
+      </div>}
+
+      {(activeTab === "live" && driverStudio) || activeTab === "season" ? <WidgetBoundary label="Driver showcase">
         <DriverShowcase dashboard={data} driver={selectedDriver} onSelect={selectDriver}
           onBrief={() => { setBriefMode("driver-focus"); setActiveTab("analysis"); }} />
       </WidgetBoundary> : null}
@@ -5531,9 +5540,9 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
       <CockpitStatus dashboard={data} driver={selectedDriver}
         onBrief={(mode) => { setBriefMode(mode); setActiveTab("analysis"); }} />
 
-      {activeTab === "live" ? (
+      {activeTab === "live" && !driverStudio ? (
         <div className="grid gap-4 sm:gap-5">
-          <div className="order-2 min-w-0 md:order-1">
+          <div className="order-2 min-w-0">
             <HeaderHero
               dashboard={data}
               selectedDriver={selectedDriver}
@@ -5542,7 +5551,7 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
             />
           </div>
 
-          <div className="order-3 grid min-w-0 gap-4 sm:gap-5 md:order-2">
+          <div className="order-3 grid min-w-0 gap-4 sm:gap-5">
             <WidgetBoundary label="Race control">
               <RaceControlPanel raceControl={data.raceControl} initialNow={snapshotNow} />
             </WidgetBoundary>
@@ -5551,7 +5560,7 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
             </WidgetBoundary>
           </div>
 
-          <div className="order-1 min-w-0 md:order-3">
+          <div className="order-1 min-w-0">
             <WidgetBoundary label="Live timing">
               <TimingBoardPanel
                 timing={timingTower}
@@ -5593,7 +5602,7 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
           <WidgetBoundary label="Pit Wall AI">
             <PitWallAiPanel dashboard={data} selectedDriver={selectedDriver} onSelectDriver={selectDriver}
               mode={briefMode} onModeChange={setBriefMode} records={briefCheckpoints}
-              libraryEntries={briefLibrary} onOpenCheckpoint={openBriefCheckpoint}
+              libraryEntries={briefLibrary} onOpenCheckpoint={openBriefCheckpoint} libraryOpenRequest={libraryOpenRequest} onLibraryOpened={() => setLibraryOpenRequest(0)}
               onSaveRecord={(key, record) => setBriefCheckpoints((previous) => updateBriefCheckpoint(previous, key, record))} />
           </WidgetBoundary>
           <WidgetBoundary label="Strategy replay">
