@@ -12,6 +12,7 @@
 
 # testing
 /coverage
+/.acceptance/
 
 # next.js
 /.next/

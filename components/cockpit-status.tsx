@@ -6,6 +6,7 @@ import type { PitWallMode } from "@/lib/pit-wall-ai";
 import { FEED_STATUS_LABELS, scheduleContext, summarizeSourceHealth } from "@/lib/cockpit-status";
 import { formatBriefDate } from "@/lib/pit-wall-presentation";
 import styles from "./cockpit-status.module.css";
+import { driverStanding, driverMetric } from "@/lib/driver-metrics";
 
 export function CockpitStatus({ dashboard, driver, onBrief }: {
   dashboard: DashboardData; driver: DriverInsight | null; onBrief: (mode: PitWallMode) => void;
@@ -24,12 +25,14 @@ export function CockpitStatus({ dashboard, driver, onBrief }: {
       <button className={styles.cell} onClick={() => onBrief("driver-focus")} disabled={!driver} aria-label="Open selected driver briefing">
         <span className={styles.label}><UserRound size={12} /> Driver focus</span>
         <strong>{driver?.fullName ?? "No driver selected"}<ArrowUpRight size={15} /></strong>
-        <span className={styles.meta}>{driver ? `${driver.teamName} · Championship P${driver.standingPosition} · ${driver.points} pts` : "Select a driver when standings are available"}</span>
+        <span className={styles.meta}>{driver ? `${driver.teamName} · Championship ${driverStanding(driver)} · ${driverMetric(driver, "points")} pts` : "Select a driver when standings are available"}</span>
       </button>
       <div className={styles.cell}>
         <span className={styles.label}><Radio size={12} /> Timing connection</span>
         <strong>{connection === "websocket" ? "Upstream connected" : connection === "eventsource" ? "Replay connected" : "Snapshot only"}</strong>
         <span className={styles.meta}>{archive ? `${archive.circuitName} · ${archive.sessionName}` : "Timing session unavailable"}</span>
+        <span className={styles.meta}>{FEED_STATUS_LABELS[dashboard.timingTower.status]} timing · Snapshot timestamp: {dashboard.timingTower.updatedAt ? <time dateTime={dashboard.timingTower.updatedAt}>{formatBriefDate(dashboard.timingTower.updatedAt)}</time> : "unavailable"}</span>
+        {archive && <span className={styles.meta}>Race date: <time dateTime={archive.dateStart}>{formatBriefDate(archive.dateStart)}</time></span>}
       </div>
     </div>
     <details className={styles.health}>
@@ -47,7 +50,7 @@ export function CockpitStatus({ dashboard, driver, onBrief }: {
             <header><h3>{feed.label}</h3><span className={styles.badge} data-status={feed.status}>{FEED_STATUS_LABELS[feed.status]}</span></header>
             <p className={styles.source}>{feed.source}</p>
             <p>{feed.note ?? "No additional source notes."}</p>
-            <span className={styles.timestamp}>Source timestamp: {feed.updatedAt ? <time dateTime={feed.updatedAt}>{formatBriefDate(feed.updatedAt)}</time> : "not supplied"}</span>
+            <span className={styles.timestamp}>Snapshot timestamp: {feed.updatedAt ? <time dateTime={feed.updatedAt}>{formatBriefDate(feed.updatedAt)}</time> : "not supplied"}</span>
           </article>)}
         </div>
       </div>

@@ -37,6 +37,32 @@ const { searchDashboardCommands } = loadModule("lib/dashboard-commands.ts");
 const { summarizeSourceHealth, scheduleContext } = loadModule("lib/cockpit-status.ts");
 const { briefCheckpointKey, updateBriefCheckpoint, compareBriefEvidence, listBriefCheckpoints } = loadModule("lib/brief-checkpoints.ts");
 const { createTextDownload } = loadModule("lib/text-export.ts");
+const { evidenceTimestamp } = loadModule("lib/evidence-time.ts");
+const { hasDriverStandings, driverStanding, driverMetric } = loadModule("lib/driver-metrics.ts");
+
+test("fallback identity never becomes championship rank or zero career facts", () => {
+  const driver = { id: "fallback-4", standingPosition: 1, points: 0, totalRaceWins: 0 };
+  assert.equal(hasDriverStandings(driver), false);
+  assert.equal(driverStanding(driver), "Unavailable");
+  assert.equal(driverMetric(driver, "points"), "—");
+  assert.equal(driverMetric(driver, "totalRaceWins"), "—");
+  assert.equal(driverStanding({ ...driver, id: "known", standingsAvailable: false }), "Unavailable");
+  assert.equal(driverMetric({ ...driver, id: "known" }, "points"), 0);
+});
+
+test("evidence dates do not depend on render clock or browser timezone", () => {
+  const originalNow = Date.now;
+  try {
+    Date.now = () => Date.parse("2026-11-29T22:00:59Z");
+    const server = evidenceTimestamp("2026-11-29T21:36:00Z");
+    Date.now = () => Date.parse("2026-11-29T22:01:01Z");
+    assert.equal(evidenceTimestamp("2026-11-29T21:36:00Z"), server);
+    assert.equal(server, "29 Nov, 21:36 UTC");
+    assert.equal(evidenceTimestamp("2026-11-29T15:36:00-06:00"), server);
+    assert.equal(evidenceTimestamp(null), "Time unavailable");
+    assert.equal(evidenceTimestamp("invalid"), "Time unavailable");
+  } finally { Date.now = originalNow; }
+});
 const { getDriverRaceSnapshot, dossierLap, dossierColor, dossierPortrait, createDriverDossier, preferredOpponent, bestLapDeltaMs } = loadModule("lib/driver-dossier.ts");
 
 test("matchup captures independent frozen records and defaults to a known teammate", () => {

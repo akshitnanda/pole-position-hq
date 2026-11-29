@@ -23,4 +23,4 @@ Pass 3 adds a searchable driver collection so Studio supports browsing beyond it
 
 Existing regression tests cover evidence scoping, frozen comparisons, transport failure, refresh preservation and exports. Run `npm run check` for tests, lint, TypeScript and production build.
 
-Visual and interaction acceptance remains pending. The previous computer-use session stopped at its browser-URL verification check, so this review does not claim screenshot or interaction verification. Required checks: 390px, 768px and desktop widths; 600px-high desktop rail; long driver names; repeated Saved Briefs navigation; Studio switching; keyboard focus after library navigation; static artwork fallback.
+The earlier computer-use limitation was resolved with an isolated headless Chrome acceptance harness. See `docs/PRODUCT_ACCEPTANCE.md` for current evidence, fixture boundaries, design references and remaining human acceptance work. Generated screenshots and JSON reports live under `.acceptance/` and are excluded from Git.

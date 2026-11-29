@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 
 // A procedural concept, not a scan of a real team's car. No models or remote textures.
-export default function DriverCarScene({ color, paused, enabled }: { color: string; paused: boolean; enabled: boolean }) {
+export default function DriverCarScene({ color, paused, enabled, onStatus }: { color: string; paused: boolean; enabled: boolean; onStatus?: (status: "loading" | "ready" | "static") => void }) {
   const host = useRef<HTMLDivElement>(null);
   const playing = useRef(!paused);
   const resume = useRef<(() => void) | null>(null);
-  const [status, setStatus] = useState("loading");
+  const [status, setStatus] = useState<"loading" | "ready" | "static">("loading");
+  useEffect(() => { onStatus?.(enabled ? status : "static"); }, [status, enabled, onStatus]);
   useEffect(() => { playing.current = !paused; resume.current?.(); }, [paused]);
   useEffect(() => {
     if (!enabled) return;

@@ -74,6 +74,7 @@ import { DashboardCommandMenu } from "@/components/dashboard-command-menu";
 import { CockpitStatus } from "@/components/cockpit-status";
 import { DriverShowcase } from "@/components/driver-showcase";
 import { DriverGrid } from "@/components/driver-grid";
+import { evidenceTimestamp } from "@/lib/evidence-time";
 import { WorkspaceNavigation, WorkspaceHeading } from "@/components/workspace-navigation";
 import type { PitWallMode } from "@/lib/pit-wall-ai";
 import { formatBriefDate } from "@/lib/pit-wall-presentation";
@@ -840,28 +841,7 @@ function formatDelta(value: number | null) {
 }
 
 function formatActivityTime(value: string | null) {
-  if (!value) {
-    return "monitoring";
-  }
-
-  const timestamp = new Date(value).getTime();
-  if (!Number.isFinite(timestamp)) {
-    return "monitoring";
-  }
-
-  const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60_000));
-  if (minutes < 60) {
-    return `${Math.max(1, minutes)}m`;
-  }
-
-  const hours = Math.floor(minutes / 60);
-  if (hours < 48) {
-    return `${hours}h`;
-  }
-
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(
-    new Date(value),
-  );
+  return evidenceTimestamp(value);
 }
 
 function getCategoryTone(category: DashboardData["activity"]["items"][number]["category"]) {

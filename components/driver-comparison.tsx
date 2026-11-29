@@ -4,6 +4,7 @@ import { useState } from "react";
 import { bestLapDeltaMs, dossierLap, preferredOpponent, type DriverDossier } from "@/lib/driver-dossier";
 import { formatBriefDate } from "@/lib/pit-wall-presentation";
 import styles from "./driver-showcase.module.css";
+import { driverStanding, driverMetric } from "@/lib/driver-metrics";
 
 export function DriverComparison({ dossier }: { dossier: DriverDossier }) {
   const [opponentId, setOpponentId] = useState(() => preferredOpponent(dossier)?.driver.id ?? "");
@@ -12,11 +13,11 @@ export function DriverComparison({ dossier }: { dossier: DriverDossier }) {
   const { driver, race } = dossier;
   const delta = bestLapDeltaMs(race, opponent.race);
   const rows = [
-    ["Championship", `P${driver.standingPosition}`, `P${opponent.driver.standingPosition}`],
-    ["Season points", driver.points, opponent.driver.points],
-    ["Career wins", driver.totalRaceWins, opponent.driver.totalRaceWins],
-    ["Career podiums", driver.totalPodiums, opponent.driver.totalPodiums],
-    ["Career poles", driver.totalPolePositions, opponent.driver.totalPolePositions],
+    ["Championship", driverStanding(driver), driverStanding(opponent.driver)],
+    ["Season points", driverMetric(driver, "points"), driverMetric(opponent.driver, "points")],
+    ["Career wins", driverMetric(driver, "totalRaceWins"), driverMetric(opponent.driver, "totalRaceWins")],
+    ["Career podiums", driverMetric(driver, "totalPodiums"), driverMetric(opponent.driver, "totalPodiums")],
+    ["Career poles", driverMetric(driver, "totalPolePositions"), driverMetric(opponent.driver, "totalPolePositions")],
   ];
   return <div className={styles.comparison}>
     <label className={styles.compareSelect}>Compare with
@@ -32,6 +33,7 @@ export function DriverComparison({ dossier }: { dossier: DriverDossier }) {
     <div className={styles.lapComparison}>
       <span className={styles.eyebrow}>Session best laps</span>
       <div><span>{driver.abbreviation}<strong>{dossierLap(race.entry?.bestLap)}</strong></span><span>{opponent.driver.abbreviation}<strong>{dossierLap(opponent.race.entry?.bestLap)}</strong></span></div>
+      <div>{[{ driver, race }, opponent].map(item => <span key={item.driver.id}>{item.driver.abbreviation}: {item.race.status}<br/>Session {item.race.session?.sessionKey ?? "unavailable"}<br/>Snapshot {item.race.updatedAt ? formatBriefDate(item.race.updatedAt) : "time unavailable"}</span>)}</div>
       <p role="status">{delta == null ? "No comparable recorded laps. Both drivers need valid laps from the same live or cached session."
         : delta === 0 ? "Equal recorded best laps to the millisecond."
           : `${driver.abbreviation} ${delta > 0 ? "+" : "−"}${(Math.abs(delta) / 1000).toFixed(3)}s vs ${opponent.driver.abbreviation} (${delta > 0 ? "slower" : "faster"}).`}</p>

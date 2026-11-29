@@ -5,6 +5,7 @@ import { useRef, useState, type CSSProperties } from "react";
 import { dossierColor } from "@/lib/driver-dossier";
 import type { DriverInsight } from "@/lib/types";
 import styles from "./driver-grid.module.css";
+import { driverStanding, driverMetric } from "@/lib/driver-metrics";
 
 export function DriverGrid({ drivers, selectedId, season, onSelect }: {
   drivers: DriverInsight[]; selectedId: string; season: number; onSelect: (id: string) => void;
@@ -24,11 +25,11 @@ export function DriverGrid({ drivers, selectedId, season, onSelect }: {
       <div className={styles.search}><Search size={16} aria-hidden="true"/><input ref={search} aria-label="Search drivers" placeholder="Driver, team or number" value={query} onChange={event => setQuery(event.target.value)}/>{query && <button onClick={clearSearch} aria-label="Clear driver search"><X size={15}/></button>}</div>
     </header>
     <p className={styles.results} role="status">{terms.length ? `${results.length} matching drivers` : `${visible.length} of ${drivers.length} drivers`}</p>
-    <div className={styles.grid}>{visible.map(driver => <button key={driver.id} className={styles.card} style={{ "--livery": dossierColor(driver.teamColor) } as CSSProperties} aria-pressed={selectedId === driver.id} aria-label={`Select ${driver.fullName}, ${driver.teamName}, championship P${driver.standingPosition}`} onClick={() => onSelect(driver.id)}>
-      <div className={styles.cardTop}><span>#{driver.permanentNumber}</span><span>{selectedId === driver.id ? <><Check size={12}/> Selected</> : `P${driver.standingPosition}`}</span></div>
+    <div className={styles.grid}>{visible.map(driver => <button key={driver.id} className={styles.card} style={{ "--livery": dossierColor(driver.teamColor) } as CSSProperties} aria-pressed={selectedId === driver.id} aria-label={`Select ${driver.fullName}, ${driver.teamName}, championship ${driverStanding(driver)}`} onClick={() => onSelect(driver.id)}>
+      <div className={styles.cardTop}><span>#{driver.permanentNumber}</span><span>{selectedId === driver.id ? <><Check size={12}/> Selected</> : driverStanding(driver)}</span></div>
       <span className={styles.code} aria-hidden="true">{driver.abbreviation}</span>
       <strong>{driver.fullName}</strong><span className={styles.team}>{driver.teamName}</span>
-      <div className={styles.footer}><span>Championship P{driver.standingPosition}</span><b>{driver.points} <small>PTS</small></b></div>
+      <div className={styles.footer}><span>Championship {driverStanding(driver)}</span><b>{driverMetric(driver, "points")} <small>PTS</small></b></div>
     </button>)}</div>
     {!results.length && <div className={styles.empty}><strong>No drivers match “{query}”.</strong><p>Try a name, team or racing number.</p><button onClick={clearSearch}>Show the grid</button></div>}
     {!terms.length && drivers.length > 8 && <button className={styles.expand} onClick={() => setExpanded(!expanded)}>{expanded ? "Show fewer drivers" : `Explore all ${drivers.length} drivers`}</button>}

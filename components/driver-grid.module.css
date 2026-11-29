@@ -8,7 +8,7 @@
 .search input { background: transparent; color: var(--foreground); font-size: 13px; min-width: 0; width: 100%; outline: none; padding-block: 12px; }
 .search button { display: grid; place-items: center; min-width: 30px; min-height: 40px; cursor: pointer; }
 .results { color: var(--muted); font-size: 10px; margin: 20px 0 12px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
 .card { position: relative; display: flex; flex-direction: column; text-align: left; padding: 17px; border: 1px solid var(--line); border-top: 2px solid var(--livery); border-radius: 9px; background: var(--panel); cursor: pointer; transition: background 150ms ease, border-color 150ms ease; min-width: 0; }
 .card:hover { background: var(--surface-strong); }
 .card[aria-pressed=true] { border-color: var(--livery); background: color-mix(in srgb, var(--livery) 7%, var(--panel)); }

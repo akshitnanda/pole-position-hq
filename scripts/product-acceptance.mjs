@@ -1,0 +1,111 @@
+import { chromium } from "playwright";
+import AxeBuilder from "@axe-core/playwright";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import assert from "node:assert/strict";
+
+const base = process.env.ACCEPTANCE_URL ?? "http://127.0.0.1:3012";
+const phase = process.env.ACCEPTANCE_PHASE ?? "review";
+await mkdir(".acceptance", { recursive: true });
+const report = { phase, serverMode: process.env.ACCEPTANCE_MODE ?? "development", capturedAt: new Date().toISOString(), base, runs: [], errors: [] };
+const browser = await chromium.launch({ channel: "chrome", headless: true });
+try {
+  // This generated build artifact is an explicitly historical fixture, never a live claim.
+  let fixture;
+  try { fixture = JSON.parse(await readFile(".acceptance/fixture.json", "utf8")); }
+  catch { fixture = JSON.parse(await readFile(".next/server/app/api/dashboard.body", "utf8")); await writeFile(".acceptance/fixture.json", JSON.stringify(fixture)); }
+  report.fixture = { generatedAt: fixture.generatedAt, drivers: fixture.standings.length, timingStatus: fixture.timingTower.status };
+  for (const [name, width, height] of [["desktop", 1440, 900], ["mobile", 390, 844], ["tablet", 768, 1024]]) {
+    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce" });
+    const page = await context.newPage();
+    const run = { name, width, height, consoleErrors: [] }; report.runs.push(run);
+    page.on("pageerror", error => run.consoleErrors.push(error.message));
+    await page.route("**/api/dashboard", route => route.fulfill({ json: fixture }));
+    await page.route("**/api/live-timing", route => route.abort());
+    const start = performance.now();
+    await page.goto(base, { waitUntil: "domcontentloaded", timeout: 120000 });
+    await page.getByRole("button", { name: "Driver studio", exact: true }).waitFor({ timeout: 120000 });
+    // A deliberate refresh applies the fixture after SSR seeds the query cache.
+    await page.getByRole("button", { name: "Refresh dashboard data" }).click();
+    if (fixture.timingTower.session) await page.getByRole("region", { name: "Race cockpit" }).getByText(`${fixture.timingTower.session.circuitName} · ${fixture.timingTower.session.sessionName}`, { exact: true }).waitFor();
+    run.readyMs = Math.round(performance.now() - start);
+    run.performance = await page.evaluate(() => ({ paints: performance.getEntriesByType("paint").map(p => ({ name: p.name, ms: Math.round(p.startTime) })), transferredBytes: performance.getEntriesByType("resource").reduce((sum, p) => sum + p.transferSize, 0) }));
+    run.pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    assert.ok(run.pageWidth <= width, `${name}: horizontal overflow`);
+    await page.screenshot({ path: `.acceptance/${phase}-${name}-race.png` });
+    run.accessibility = (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations.map(v => ({ id: v.id, impact: v.impact, count: v.nodes.length, examples: v.nodes.slice(0, 2).map(n => n.target) }));
+    await page.getByRole("button", { name: "Driver studio", exact: true }).click();
+    const studioStarted = performance.now();
+    await page.locator('[data-scene-status="ready"], [data-scene-status="static"]').waitFor({ timeout: 30000 });
+    run.scene = { status: await page.locator('[data-scene-status]').getAttribute('data-scene-status'), settledMs: Math.round(performance.now() - studioStarted), reducedMotion: true };
+    await page.getByRole("textbox", { name: "Search drivers" }).fill("Ferrari");
+    assert.ok(await page.getByRole("button", { name: /^Select .*Ferrari/ }).count() > 0);
+    await page.getByRole("button", { name: /^Select .*Ferrari/ }).first().click();
+    const target = fixture.standings.find(driver => driver.teamName.includes("Ferrari"));
+    await page.waitForFunction(name => document.getElementById("driver-showcase-name")?.textContent.replace(/\s/g, "") === name.replace(/\s/g, ""), target.fullName);
+    assert.equal(await page.evaluate(() => document.activeElement.id), "driver-showcase-name");
+    await page.screenshot({ path: `.acceptance/${phase}-${name}-studio.png` });
+    run.studioAccessibility = (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations.map(v => ({ id: v.id, impact: v.impact, count: v.nodes.length }));
+    await page.getByRole("button", { name: "Switch to static artwork" }).click();
+    await page.locator('[data-scene-status="static"]').waitFor();
+    assert.equal(await page.locator('[data-scene-status] canvas').count(), 0);
+    run.staticFallback = "passed; canvas released";
+    await page.getByRole("button", { name: "Compare drivers", exact: true }).click();
+    assert.ok(await page.getByRole("combobox", { name: "Comparison driver" }).isVisible());
+    await page.getByRole("button", { name: "Close race stats" }).press("Shift+Tab");
+    assert.equal(await page.evaluate(() => document.activeElement.getAttribute("aria-label")), "Comparison driver");
+    await page.screenshot({ path: `.acceptance/${phase}-${name}-compare.png` });
+    await page.getByRole("combobox", { name: "Comparison driver" }).press("Escape");
+    assert.match(await page.evaluate(() => document.activeElement.textContent), /Compare drivers/);
+    await page.getByRole("button", { name: "Open driver briefing", exact: true }).click();
+    await page.getByRole("button", { name: "Keep brief", exact: true }).click();
+    if (width >= 1100) {
+      await page.getByRole("button", { name: /Saved briefs/ }).click();
+      assert.ok(await page.getByRole("textbox", { name: "Search saved briefs" }).isVisible());
+      assert.equal(await page.evaluate(() => document.activeElement.getAttribute("aria-label")), "Search saved briefs");
+    }
+    run.interactions = "passed";
+    assert.deepEqual(run.consoleErrors, [], `${name}: browser runtime errors`);
+    assert.deepEqual(run.accessibility, [], `${name}: race desk accessibility violations`);
+    assert.deepEqual(run.studioAccessibility, [], `${name}: studio accessibility violations`);
+    await context.close();
+  }
+  const context = await browser.newContext({ viewport: { width: 1440, height: 600 } });
+  await context.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      if (type === "webgl2" || type === "webgl") return null;
+      return original.call(this, type, ...args);
+    };
+  });
+  const page = await context.newPage();
+  const stale = structuredClone(fixture);
+  stale.standings = stale.standings.map(driver => ({ ...driver, standingsAvailable: false }));
+  stale.generatedAt = "2026-01-01T00:00:00Z";
+  stale.timingTower = { ...stale.timingTower, entries: [], status: "empty", updatedAt: null };
+  let failRefresh = false;
+  await page.route("**/api/dashboard", route => failRefresh ? route.fulfill({ status: 503, json: { error: "Acceptance fixture outage" } }) : route.fulfill({ json: stale }));
+  await page.route("**/api/live-timing", route => route.abort());
+  await page.goto(base, { waitUntil: "domcontentloaded", timeout: 120000 });
+  await page.getByRole("button", { name: "Refresh dashboard data" }).click();
+  await page.getByRole("region", { name: "Race cockpit" }).getByText(/Unavailable timing/).waitFor({ timeout: 30000 });
+  await page.getByRole("button", { name: "Driver studio", exact: true }).click();
+  await page.getByText(/Standings and career totals are unavailable/).waitFor();
+  await page.locator('[data-scene-status="static"]').waitFor();
+  assert.ok(await page.getByRole("button", { name: "Pause 3D rotation" }).isDisabled());
+  const strategyDriver = stale.strategy.drivers.find(item => item.stints.length && stale.standings.some(driver => driver.id === item.driverId));
+  if (strategyDriver) {
+    await page.getByRole("combobox", { name: "Showcase driver" }).selectOption(strategyDriver.driverId);
+    await page.getByRole("button", { name: "Race stats", exact: true }).click();
+    await page.getByRole("button", { name: "Strategy", exact: true }).click();
+    await page.getByText(/Strategy source:/).waitFor();
+    await page.getByRole("button", { name: "Close race stats" }).click();
+  }
+  failRefresh = true;
+  await page.getByRole("button", { name: "Refresh dashboard data" }).click();
+  await page.getByText(/latest refresh failed/).waitFor();
+  assert.ok(await page.getByRole("button", { name: "Driver studio", exact: true }).isVisible());
+  await page.screenshot({ path: `.acceptance/${phase}-failed-refresh.png` });
+  report.failureFixture = { staleSnapshot: stale.generatedAt, timing: "empty", refresh: "503 retains dashboard", webglUnavailable: "static artwork, rotation disabled", strategyWithoutTiming: strategyDriver ? "passed" : "no fixture record", shortViewport: "1440x600" };
+  await context.close();
+} catch (error) { report.errors.push(error.stack ?? String(error)); process.exitCode = 1; }
+finally { await browser.close(); await writeFile(`.acceptance/${phase}.json`, JSON.stringify(report, null, 2)); console.log(JSON.stringify(report, null, 2)); }

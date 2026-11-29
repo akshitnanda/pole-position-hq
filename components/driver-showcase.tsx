@@ -9,15 +9,17 @@ import { createDriverDossier, dossierColor, dossierLap, dossierPortrait, type Dr
 import { DriverComparison } from "./driver-comparison";
 import { formatBriefDate } from "@/lib/pit-wall-presentation";
 import styles from "./driver-showcase.module.css";
+import { driverStanding, driverMetric, hasDriverStandings } from "@/lib/driver-metrics";
 
 const CarScene = dynamic(() => import("./driver-car-scene"), { ssr: false });
 
 function Portrait({ driver }: { driver: DriverInsight }) {
   const [failures, setFailures] = useState(0);
+  const [loaded, setLoaded] = useState(false);
   const portrait = dossierPortrait(driver.headshotUrl);
   return <div className={styles.portrait}>
-    {portrait && failures < 2 ? <Image src={failures ? driver.headshotUrl! : portrait} alt={driver.fullName} fill sizes="(max-width: 700px) 130px, 330px" style={{ objectFit: "contain", objectPosition: "bottom" }} onError={() => setFailures(value => value + 1)} />
-      : <span className={styles.initials}>{driver.abbreviation}</span>}
+    {!loaded && <span className={styles.initials} aria-label={`${driver.fullName} portrait unavailable`}>{driver.abbreviation}</span>}
+    {portrait && failures < 2 && <Image src={failures ? driver.headshotUrl! : portrait} alt={driver.fullName} fill sizes="(max-width: 700px) 130px, 330px" style={{ objectFit: "contain", objectPosition: "bottom", opacity: loaded ? 1 : 0 }} onLoad={() => setLoaded(true)} onError={() => { setLoaded(false); setFailures(value => value + 1); }} />}
   </div>;
 }
 
@@ -25,11 +27,11 @@ function Stat({ label, value }: { label: string; value: string | number }) {
   return <div className={styles.stat}><dt>{label}</dt><dd>{value}</dd></div>;
 }
 
-function RaceDialog({ dossier, onClose }: { dossier: DriverDossier; onClose: () => void }) {
+function RaceDialog({ dossier, onClose, initialView = "Timing" }: { dossier: DriverDossier; onClose: () => void; initialView?: string }) {
   const { driver, race } = dossier;
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
-  const [view, setView] = useState("Timing");
+  const [view, setView] = useState(initialView);
   useEffect(() => {
     if (!opener.current && document.activeElement instanceof HTMLElement) opener.current = document.activeElement;
     ref.current?.showModal();
@@ -74,7 +76,9 @@ export function DriverShowcase({ dashboard, driver, onSelect, onBrief }: {
 }) {
   const [paused, setPaused] = useState(false);
   const [graphicsEnabled, setGraphicsEnabled] = useState(true);
+  const [sceneStatus, setSceneStatus] = useState<"loading" | "ready" | "static">("loading");
   const [popup, setPopup] = useState<DriverDossier | null>(null);
+  const [dossierView, setDossierView] = useState("Timing");
   if (!driver) return null;
   const color = dossierColor(driver.teamColor);
   const index = dashboard.standings.findIndex(item => item.id === driver.id);
@@ -85,19 +89,22 @@ export function DriverShowcase({ dashboard, driver, onSelect, onBrief }: {
       <div className={styles.stage}>
         <div className={styles.watermark} aria-hidden="true">{driver.abbreviation}</div>
         <div key={`identity-${driver.id}`} className={styles.identity}><span className={styles.eyebrow}>{driver.teamName} / #{driver.permanentNumber}</span><h2 id="driver-showcase-name" tabIndex={-1}><span>{driver.firstName}</span>{driver.lastName}</h2></div>
-        <div className={styles.scene}><CarScene color={color} paused={paused || Boolean(popup)} enabled={graphicsEnabled}/></div>
+        <div className={styles.scene}><CarScene key={graphicsEnabled ? "3d" : "static"} color={color} paused={paused || Boolean(popup)} enabled={graphicsEnabled} onStatus={setSceneStatus}/></div>
         <Portrait key={`portrait-${driver.id}`} driver={driver}/>
-        <div className={styles.stageFooter}><span>Concept car<br/><small>Illustration, not team geometry or telemetry</small></span><div className={styles.sceneControls}>
+        <div className={styles.stageFooter}><span>{!graphicsEnabled ? "Static artwork" : sceneStatus === "ready" ? "3D concept car" : sceneStatus === "loading" ? "Loading 3D artwork" : "Static artwork · 3D unavailable"}<br/><small>Illustration, not team geometry or telemetry</small></span><div className={styles.sceneControls}>
           <button onClick={() => setGraphicsEnabled(!graphicsEnabled)} aria-label={graphicsEnabled ? "Switch to static artwork" : "Enable 3D graphics"} aria-pressed={graphicsEnabled}>3D</button>
-          <button disabled={!graphicsEnabled} onClick={() => setPaused(!paused)} aria-label={paused ? "Resume 3D rotation" : "Pause 3D rotation"}>{paused ? <Play size={14}/> : <Pause size={14}/>}</button>
+          <button disabled={!graphicsEnabled || sceneStatus !== "ready"} onClick={() => setPaused(!paused)} aria-label={paused ? "Resume 3D rotation" : "Pause 3D rotation"}>{paused ? <Play size={14}/> : <Pause size={14}/>}</button>
         </div></div>
       </div>
       <div className={styles.dossier}>
         <div className={styles.dossierTitle}><span className={styles.eyebrow}>Season dossier</span><ScanLine size={18}/></div>
-        <div className={styles.rank}><span><small>CHAMPIONSHIP</small><strong>P{driver.standingPosition}</strong></span><span><b>{driver.points}</b><small>POINTS</small></span></div>
-        <dl className={styles.career}><Stat label="Career wins" value={driver.totalRaceWins}/><Stat label="Podiums" value={driver.totalPodiums}/><Stat label="Poles" value={driver.totalPolePositions}/></dl>
-        <p className={styles.factsNote}>Recorded career totals. No synthetic player ratings.</p>
-        <button className={styles.primary} onClick={() => setPopup(createDriverDossier(dashboard, driver.id))} aria-haspopup="dialog">Race stats <ArrowUpRight size={18}/></button>
+        <div className={styles.rank}><span><small>CHAMPIONSHIP</small><strong style={!hasDriverStandings(driver) ? { fontSize: 22, letterSpacing: "-.03em" } : undefined}>{driverStanding(driver)}</strong></span><span><b>{driverMetric(driver, "points")}</b><small>POINTS</small></span></div>
+        <dl className={styles.career}><Stat label="Career wins" value={driverMetric(driver, "totalRaceWins")}/><Stat label="Podiums" value={driverMetric(driver, "totalPodiums")}/><Stat label="Poles" value={driverMetric(driver, "totalPolePositions")}/></dl>
+        <p className={styles.factsNote}>{hasDriverStandings(driver) ? "Recorded career totals. No synthetic player ratings." : "Standings and career totals are unavailable. Session timing is shown separately."}</p>
+        <div className={styles.dossierActions}>
+        <button className={styles.primary} onClick={() => { setDossierView("Timing"); setPopup(createDriverDossier(dashboard, driver.id)); }} aria-haspopup="dialog">Race stats <ArrowUpRight size={18}/></button>
+        <button className={styles.primary} onClick={() => { setDossierView("Compare"); setPopup(createDriverDossier(dashboard, driver.id)); }} aria-haspopup="dialog">Compare drivers <ArrowUpRight size={15}/></button>
+        </div>
         <button className={styles.secondary} onClick={onBrief}>Open driver briefing <ArrowUpRight size={15}/></button>
         <span className={styles.snapshot}>Snapshot {formatBriefDate(dashboard.generatedAt)}</span>
       </div>
@@ -108,6 +115,6 @@ export function DriverShowcase({ dashboard, driver, onSelect, onBrief }: {
         <select aria-label="Showcase driver" value={driver.id} onChange={event => onSelect(event.target.value)}>{dashboard.standings.map(item => <option key={item.id} value={item.id}>{item.fullName} · {item.teamName}</option>)}</select>
         <button aria-label="Next driver" onClick={() => step(1)}><ChevronRight size={17}/></button></div>
     </div>
-    {popup && <RaceDialog dossier={popup} onClose={() => setPopup(null)}/>}
+    {popup && <RaceDialog dossier={popup} initialView={dossierView} onClose={() => setPopup(null)}/>}
   </section>;
 }

@@ -1,0 +1,112 @@
+{
+  "phase": "production",
+  "serverMode": "production",
+  "capturedAt": "2026-11-29T22:50:27.970Z",
+  "base": "http://127.0.0.1:3012",
+  "runs": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "consoleErrors": [],
+      "readyMs": 5025,
+      "performance": {
+        "paints": [
+          {
+            "name": "first-paint",
+            "ms": 4616
+          },
+          {
+            "name": "first-contentful-paint",
+            "ms": 4616
+          }
+        ],
+        "transferredBytes": 1047728
+      },
+      "pageWidth": 1440,
+      "accessibility": [],
+      "scene": {
+        "status": "ready",
+        "settledMs": 2120,
+        "reducedMotion": true
+      },
+      "studioAccessibility": [],
+      "staticFallback": "passed; canvas released",
+      "interactions": "passed"
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "consoleErrors": [],
+      "readyMs": 3729,
+      "performance": {
+        "paints": [
+          {
+            "name": "first-paint",
+            "ms": 308
+          },
+          {
+            "name": "first-contentful-paint",
+            "ms": 1744
+          }
+        ],
+        "transferredBytes": 1047728
+      },
+      "pageWidth": 390,
+      "accessibility": [],
+      "scene": {
+        "status": "ready",
+        "settledMs": 2283,
+        "reducedMotion": true
+      },
+      "studioAccessibility": [],
+      "staticFallback": "passed; canvas released",
+      "interactions": "passed"
+    },
+    {
+      "name": "tablet",
+      "width": 768,
+      "height": 1024,
+      "consoleErrors": [],
+      "readyMs": 2834,
+      "performance": {
+        "paints": [
+          {
+            "name": "first-paint",
+            "ms": 272
+          },
+          {
+            "name": "first-contentful-paint",
+            "ms": 1056
+          }
+        ],
+        "transferredBytes": 1047728
+      },
+      "pageWidth": 768,
+      "accessibility": [],
+      "scene": {
+        "status": "ready",
+        "settledMs": 833,
+        "reducedMotion": true
+      },
+      "studioAccessibility": [],
+      "staticFallback": "passed; canvas released",
+      "interactions": "passed"
+    }
+  ],
+  "errors": [],
+  "fixture": {
+    "generatedAt": "2026-11-04T15:13:33.358Z",
+    "drivers": 24,
+    "timingStatus": "cached"
+  },
+  "failureFixture": {
+    "staleSnapshot": "2026-01-01T00:00:00Z",
+    "timing": "empty",
+    "refresh": "503 retains dashboard",
+    "webglUnavailable": "static artwork, rotation disabled",
+    "strategyWithoutTiming": "passed",
+    "shortViewport": "1440x600"
+  }
+}

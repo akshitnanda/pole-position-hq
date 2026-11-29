@@ -39,6 +39,9 @@
 .showcase button { cursor: pointer; }
 .primary, .secondary { display: flex; align-items: center; justify-content: space-between; min-height: 42px; gap: 12px; padding: 10px 13px; border-radius: 5px; font-size: 11px; font-weight: 600; }
 .primary { color: var(--background); background: var(--foreground); }
+.dossierActions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dossierActions .primary { padding: 10px; font-size: 10px; gap: 6px; }
+.dossierActions .primary svg { flex-shrink: 0; }
 .secondary { color: var(--foreground); border: 1px solid var(--line); margin-top: 8px; }
 .snapshot { margin-top: 12px; font-size: 9px; color: var(--muted); }
 .selector { display: flex; align-items: center; justify-content: space-between; padding: 12px 22px; gap: 16px; border-top: 1px solid var(--line); }

@@ -1647,6 +1647,7 @@ function buildFallbackDriverInsights(openDrivers: OpenF1Driver[]): DriverInsight
     const teamName = canonicalizeConstructorName(driver.team_name);
     return {
       id: `fallback-${driver.driver_number}`,
+      standingsAvailable: false,
       fullName: formatDriverName({
         firstName: driver.first_name,
         lastName: driver.last_name,
