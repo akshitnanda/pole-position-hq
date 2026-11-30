@@ -19,6 +19,8 @@
 
 ## Evidence and outstanding acceptance
 
+Pass 4 profiles the initial dependency graph, defers debug-only telemetry libraries, pauses absent-view replay and defers offscreen panel rendering. The expanded review checks desktop dark mode, panel revelation on scroll, saved-library revisit semantics, complete export selection and on-demand debug functionality. Visual inspection identified faint dark-mode sector text despite an empty axe report; a brighter dark-theme token addresses it. See `docs/COLD_LOAD_REVIEW.md` for raw measurements and the remaining cold first-paint limitation.
+
 Pass 3 adds a searchable driver collection so Studio supports browsing beyond its dropdown. Card selection returns focus and scroll position to the selected reveal. A separate dossier defect was corrected: a missing timing row no longer suppresses strategy from the same session. These interaction and responsive changes still require visual acceptance below.
 
 Existing regression tests cover evidence scoping, frozen comparisons, transport failure, refresh preservation and exports. Run `npm run check` for tests, lint, TypeScript and production build.

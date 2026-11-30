@@ -15,7 +15,7 @@ try {
   catch { fixture = JSON.parse(await readFile(".next/server/app/api/dashboard.body", "utf8")); await writeFile(".acceptance/fixture.json", JSON.stringify(fixture)); }
   report.fixture = { generatedAt: fixture.generatedAt, drivers: fixture.standings.length, timingStatus: fixture.timingTower.status };
   for (const [name, width, height] of [["desktop", 1440, 900], ["mobile", 390, 844], ["tablet", 768, 1024]]) {
-    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce" });
+    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce", colorScheme: name === "desktop" ? "dark" : "light" });
     const page = await context.newPage();
     const run = { name, width, height, consoleErrors: [] }; report.runs.push(run);
     page.on("pageerror", error => run.consoleErrors.push(error.message));
@@ -33,6 +33,13 @@ try {
     assert.ok(run.pageWidth <= width, `${name}: horizontal overflow`);
     await page.screenshot({ path: `.acceptance/${phase}-${name}-race.png` });
     run.accessibility = (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations.map(v => ({ id: v.id, impact: v.impact, count: v.nodes.length, examples: v.nodes.slice(0, 2).map(n => n.target) }));
+    for (const panel of await page.locator(".deferred-race-panel").all()) {
+      await panel.scrollIntoViewIfNeeded();
+      assert.ok((await panel.boundingBox()).height > 100, `${name}: secondary panel failed to lay out`);
+    }
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: overflow after secondary panels were revealed`);
+    await page.screenshot({ path: `.acceptance/${phase}-${name}-secondary.png` });
+    run.deferredPanels = "passed: all secondary panels reveal on scroll without horizontal overflow";
     await page.getByRole("button", { name: "Driver studio", exact: true }).click();
     const studioStarted = performance.now();
     await page.locator('[data-scene-status="ready"], [data-scene-status="static"]').waitFor({ timeout: 30000 });
@@ -62,6 +69,20 @@ try {
       await page.getByRole("button", { name: /Saved briefs/ }).click();
       assert.ok(await page.getByRole("textbox", { name: "Search saved briefs" }).isVisible());
       assert.equal(await page.evaluate(() => document.activeElement.getAttribute("aria-label")), "Search saved briefs");
+      await page.locator("details > summary").filter({ hasText: "Saved briefs" }).click();
+      await page.getByRole("navigation", { name: "Race workspaces" }).getByRole("button", { name: /^Race room/ }).click();
+      await page.getByRole("navigation", { name: "Race workspaces" }).getByRole("button", { name: /^Analysis desk/ }).click();
+      await page.getByRole("button", { name: "Kept", exact: true }).waitFor();
+      assert.equal(await page.getByRole("textbox", { name: "Search saved briefs" }).isVisible(), false);
+      await page.getByRole("button", { name: /Saved briefs/ }).click();
+      assert.equal(await page.evaluate(() => document.activeElement.getAttribute("aria-label")), "Search saved briefs");
+      await page.getByRole("button", { name: /Export all briefs/ }).click();
+      const exportText = await page.getByRole("textbox", { name: "Export text" }).inputValue();
+      await page.getByRole("button", { name: "Select text", exact: true }).click();
+      const selection = await page.getByRole("textbox", { name: "Export text" }).evaluate(element => ({ start: element.selectionStart, end: element.selectionEnd, readonly: element.readOnly }));
+      assert.deepEqual(selection, { start: 0, end: exportText.length, readonly: true });
+      await page.getByRole("textbox", { name: "Export text" }).press("Escape");
+      run.libraryRevisitAndExport = "passed: explicit reopen, full manual selection, readonly preview";
     }
     run.interactions = "passed";
     assert.deepEqual(run.consoleErrors, [], `${name}: browser runtime errors`);
@@ -107,5 +128,17 @@ try {
   await page.screenshot({ path: `.acceptance/${phase}-failed-refresh.png` });
   report.failureFixture = { staleSnapshot: stale.generatedAt, timing: "empty", refresh: "503 retains dashboard", webglUnavailable: "static artwork, rotation disabled", strategyWithoutTiming: strategyDriver ? "passed" : "no fixture record", shortViewport: "1440x600" };
   await context.close();
+  const debugContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const debugPage = await debugContext.newPage();
+  const debugErrors = [];
+  debugPage.on("pageerror", error => debugErrors.push(error.message));
+  await debugPage.route("**/api/dashboard", route => route.fulfill({ json: fixture }));
+  await debugPage.route("**/api/live-timing", route => route.abort());
+  await debugPage.goto(`${base}/?debug=1`, { waitUntil: "domcontentloaded", timeout: 90000 });
+  await debugPage.getByRole("navigation", { name: "Race workspaces" }).getByRole("button", { name: /^Analysis desk/ }).click();
+  await debugPage.locator(".f1-suite").waitFor({ timeout: 30000 });
+  assert.deepEqual(debugErrors, []);
+  report.deferredDebugSuite = "passed: loaded on engineering Analysis entry";
+  await debugContext.close();
 } catch (error) { report.errors.push(error.stack ?? String(error)); process.exitCode = 1; }
 finally { await browser.close(); await writeFile(`.acceptance/${phase}.json`, JSON.stringify(report, null, 2)); console.log(JSON.stringify(report, null, 2)); }

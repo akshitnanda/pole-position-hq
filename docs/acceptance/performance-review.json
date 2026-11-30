@@ -1,0 +1,117 @@
+{
+  "phase": "performance-review",
+  "serverMode": "production",
+  "capturedAt": "2026-11-30T00:16:25.115Z",
+  "base": "http://127.0.0.1:3012",
+  "runs": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "consoleErrors": [],
+      "readyMs": 4924,
+      "performance": {
+        "paints": [
+          {
+            "name": "first-paint",
+            "ms": 4340
+          },
+          {
+            "name": "first-contentful-paint",
+            "ms": 4340
+          }
+        ],
+        "transferredBytes": 475963
+      },
+      "pageWidth": 1440,
+      "accessibility": [],
+      "deferredPanels": "passed: all secondary panels reveal on scroll without horizontal overflow",
+      "scene": {
+        "status": "ready",
+        "settledMs": 1453,
+        "reducedMotion": true
+      },
+      "studioAccessibility": [],
+      "staticFallback": "passed; canvas released",
+      "libraryRevisitAndExport": "passed: explicit reopen, full manual selection, readonly preview",
+      "interactions": "passed"
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "consoleErrors": [],
+      "readyMs": 1960,
+      "performance": {
+        "paints": [
+          {
+            "name": "first-paint",
+            "ms": 304
+          },
+          {
+            "name": "first-contentful-paint",
+            "ms": 1256
+          }
+        ],
+        "transferredBytes": 475963
+      },
+      "pageWidth": 390,
+      "accessibility": [],
+      "deferredPanels": "passed: all secondary panels reveal on scroll without horizontal overflow",
+      "scene": {
+        "status": "ready",
+        "settledMs": 1982,
+        "reducedMotion": true
+      },
+      "studioAccessibility": [],
+      "staticFallback": "passed; canvas released",
+      "interactions": "passed"
+    },
+    {
+      "name": "tablet",
+      "width": 768,
+      "height": 1024,
+      "consoleErrors": [],
+      "readyMs": 1898,
+      "performance": {
+        "paints": [
+          {
+            "name": "first-paint",
+            "ms": 372
+          },
+          {
+            "name": "first-contentful-paint",
+            "ms": 1020
+          }
+        ],
+        "transferredBytes": 475963
+      },
+      "pageWidth": 768,
+      "accessibility": [],
+      "deferredPanels": "passed: all secondary panels reveal on scroll without horizontal overflow",
+      "scene": {
+        "status": "ready",
+        "settledMs": 1187,
+        "reducedMotion": true
+      },
+      "studioAccessibility": [],
+      "staticFallback": "passed; canvas released",
+      "interactions": "passed"
+    }
+  ],
+  "errors": [],
+  "fixture": {
+    "generatedAt": "2026-11-04T15:13:33.358Z",
+    "drivers": 24,
+    "timingStatus": "cached"
+  },
+  "failureFixture": {
+    "staleSnapshot": "2026-01-01T00:00:00Z",
+    "timing": "empty",
+    "refresh": "503 retains dashboard",
+    "webglUnavailable": "static artwork, rotation disabled",
+    "strategyWithoutTiming": "passed",
+    "shortViewport": "1440x600"
+  },
+  "deferredDebugSuite": "passed: loaded on engineering Analysis entry"
+}

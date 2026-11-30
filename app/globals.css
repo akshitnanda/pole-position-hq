@@ -2,6 +2,7 @@
 
 /* Workspace rhythm: quiet navigation around a cinematic focal point. */
 .workspace-content { display: flex; flex-direction: column; gap: 22px; min-width: 0; width: 100%; }
+.deferred-race-panel { content-visibility: auto; contain-intrinsic-block-size: auto 460px; }
 .race-view-switch { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 .race-view-switch > div { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
 .race-view-switch button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 15px; min-height: 42px; border-radius: 6px; font-size: 12px; cursor: pointer; color: var(--muted); }
@@ -18,6 +19,7 @@
 
 :root {
   --workspace-rail: #eeede8;
+  --sector-slower: #896400;
   --workspace-selected: #e3e2dc;
   --f1-red: #e10600;
   --asphalt: #1a1f23;
@@ -43,6 +45,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --workspace-rail: #171819;
+    --sector-slower: #edc365;
     --workspace-selected: #292b2c;
     --background: #202122;
     --foreground: #eeefeb;
@@ -61,6 +64,7 @@
 
 :root[data-theme="dark"] {
   --workspace-rail: #171819;
+  --sector-slower: #edc365;
   --workspace-selected: #292b2c;
   color-scheme: dark;
   --background: #202122;

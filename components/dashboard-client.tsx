@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import {
   Activity,
   ArrowDown,
@@ -68,19 +69,24 @@ import {
   type SessionAlertLeadMinutes,
   type TelemetryReplaySpeed,
 } from "@/lib/store/ui-slice";
-import { F1TelemetrySuite } from "@/components/f1-telemetry-suite";
 import { PitWallAiPanel } from "@/components/pit-wall-ai";
 import { DashboardCommandMenu } from "@/components/dashboard-command-menu";
 import { CockpitStatus } from "@/components/cockpit-status";
 import { DriverShowcase } from "@/components/driver-showcase";
 import { DriverGrid } from "@/components/driver-grid";
 import { evidenceTimestamp } from "@/lib/evidence-time";
+import { driverStanding, driverMetric } from "@/lib/driver-metrics";
 import { WorkspaceNavigation, WorkspaceHeading } from "@/components/workspace-navigation";
 import type { PitWallMode } from "@/lib/pit-wall-ai";
 import { formatBriefDate } from "@/lib/pit-wall-presentation";
 import { briefCheckpointKey, listBriefCheckpoints, updateBriefCheckpoint, type BriefCheckpoints, type BriefLibraryEntry } from "@/lib/brief-checkpoints";
 
 const DASHBOARD_PREFS_KEY = "pphq-dashboard-prefs/v1";
+// The engineering-only suite owns Mapbox, Chart.js and motion. Loading the race
+// desk must not download or evaluate that dependency graph.
+const F1TelemetrySuite = dynamic(() => import("./f1-telemetry-suite").then(module => module.F1TelemetrySuite), {
+  loading: () => <div role="status" className="glass-panel p-6 text-sm text-[var(--muted)]">Loading telemetry tools…</div>,
+});
 const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--team-accent)] focus-visible:ring-offset-2";
 const TELEMETRY_REPLAY_SPEEDS = [0.5, 1, 2, 4, 8, 16] as const;
@@ -1779,7 +1785,7 @@ function PerformanceProfilePanel({
                   {driver.abbreviation}
                 </div>
                 <FunBadge
-                  label={`P${driver.standingPosition} championship`}
+                  label={`${driverStanding(driver)} championship`}
                   tone={driver.standingPosition <= 3 ? "accent" : "dark"}
                 />
               </div>
@@ -1797,11 +1803,11 @@ function PerformanceProfilePanel({
           <div className="mt-4 grid gap-2.5 sm:gap-3">
             <StatChip
               label="Championship points"
-              value={`${driver.points}`}
+              value={`${driverMetric(driver, "points")}`}
               accent={accent}
             />
-            <StatChip label="Season position" value={`P${driver.standingPosition}`} />
-            <StatChip label="Career podiums" value={`${driver.totalPodiums}`} />
+            <StatChip label="Season position" value={driverStanding(driver)} />
+            <StatChip label="Career podiums" value={`${driverMetric(driver, "totalPodiums")}`} />
           </div>
         </div>
 
@@ -3460,7 +3466,7 @@ function getSectorTone(
     return "border-[#00a76f]/30 bg-[#00a76f]/12 text-[#00a76f]";
   }
   if (state === "slower") {
-    return "border-[#d5a125]/25 bg-[#d5a125]/10 text-[#9b7416]";
+    return "border-[#d5a125]/25 bg-[#d5a125]/10 text-[var(--sector-slower)]";
   }
   return "border-[var(--line)] bg-[var(--surface)] text-[var(--muted)]";
 }
@@ -5288,6 +5294,7 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
     if (
       !isTelemetryPlaying ||
       !isTelemetryReplay ||
+      (activeTab !== "analysis" && !(activeTab === "live" && !driverStudio)) ||
       !data.telemetrySamples.length
     ) {
       lastPlayFrameRef.current = null;
@@ -5299,6 +5306,7 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
     const lastElapsed = samples.at(-1)?.elapsed ?? firstElapsed;
     const replayDuration = Math.max(0.001, lastElapsed - firstElapsed);
     const tick = () => {
+      if (document.hidden) { lastPlayFrameRef.current = null; return; }
       const timestamp = performance.now();
       const previous = lastPlayFrameRef.current ?? timestamp;
       const frameDelta = Math.min(1_000, Math.max(0, timestamp - previous));
@@ -5337,6 +5345,8 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
     isTelemetryPlaying,
     isTelemetryReplay,
     telemetryReplaySpeed,
+    activeTab,
+    driverStudio,
   ]);
 
   useEffect(() => {
@@ -5440,7 +5450,7 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
               category: "Workspace" as const, current: activeTab === tab.id, keywords: "navigate open view",
               run: () => setActiveTab(tab.id) })),
             ...data.standings.map((driver) => ({ id: `driver:${driver.id}`, label: driver.fullName,
-              detail: `${driver.abbreviation} · ${driver.teamName} · Championship P${driver.standingPosition}`,
+              detail: `${driver.abbreviation} · ${driver.teamName} · Championship ${driverStanding(driver)}`,
               category: "Driver" as const, current: driver.id === effectiveSelectedDriverId,
               run: () => { selectDriver(driver.id); setBriefMode("driver-focus"); setActiveTab("analysis"); } })),
             ...visualThemeOptions.map((theme) => ({ id: `theme:${theme.id}`, label: `${theme.label} theme`, detail: theme.detail,
@@ -5531,7 +5541,7 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
 
       {activeTab === "live" && !driverStudio ? (
         <div className="grid gap-4 sm:gap-5">
-          <div className="order-2 min-w-0">
+          <div className="deferred-race-panel order-2 min-w-0">
             <HeaderHero
               dashboard={data}
               selectedDriver={selectedDriver}
@@ -5540,7 +5550,7 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
             />
           </div>
 
-          <div className="order-3 grid min-w-0 gap-4 sm:gap-5">
+          <div className="deferred-race-panel order-3 grid min-w-0 gap-4 sm:gap-5">
             <WidgetBoundary label="Race control">
               <RaceControlPanel raceControl={data.raceControl} initialNow={snapshotNow} />
             </WidgetBoundary>
@@ -5559,7 +5569,7 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
             </WidgetBoundary>
           </div>
 
-          <div className="order-4 grid min-w-0 gap-4 sm:gap-5 xl:grid-cols-[minmax(0,0.85fr)_minmax(420px,1.15fr)]">
+          <div className="deferred-race-panel order-4 grid min-w-0 gap-4 sm:gap-5 xl:grid-cols-[minmax(0,0.85fr)_minmax(420px,1.15fr)]">
             <BriefingPanel
               dashboard={data}
               selectedDriver={selectedDriver}

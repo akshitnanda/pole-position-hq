@@ -55,4 +55,6 @@ Review artifacts: [raw production results](acceptance/production.json), [desktop
 
 ## Remaining acceptance boundaries
 
+The subsequent cold-load and adversarial pass is documented in [COLD_LOAD_REVIEW.md](COLD_LOAD_REVIEW.md), including a matched three-context comparison, deferred engineering imports, replay work suppression, scroll-revealed panels, dark-mode sector contrast and deeper saved-library/export checks. Its measurements supersede the single-run performance interpretation above without erasing the original evidence.
+
 Automated browser journeys and visual inspection are not human usability studies. Unfamiliar-user task completion, screen-reader use, low-end/mobile GPU frame rate, battery use and repeated production cold-load/network-throttling still require direct evidence. Axe does not establish comprehensive accessibility compliance. Full Season/fantasy products are outside this pass; fallback numeric handling there still needs a separate audit. Generated reports retain exact run results, including failures, instead of treating build success as visual acceptance.
