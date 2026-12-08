@@ -1,11 +1,21 @@
 .sidebar { display: none; }
 .label { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 10px; font-weight: 500; letter-spacing: .05em; }
-.intro { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; padding: 18px 0 14px; }
-.intro h1 { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; font-size: clamp(32px, 3.6vw, 51px); letter-spacing: -.045em; line-height: 1.12; margin: 14px 0 12px; }
+.intro { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; padding: 8px 0 6px; }
+.intro h1 { font-weight: 750; font-size: clamp(28px, 3.1vw, 44px); letter-spacing: -.045em; line-height: 1.12; margin: 10px 0; max-width: 720px; }
 .intro p { color: var(--muted); font-size: 13px; line-height: 1.7; max-width: 540px; }
 .label i { display: block; width: 3px; height: 3px; background: var(--muted); border-radius: 50%; }
 .edition { font-size: 9px; letter-spacing: .16em; color: var(--muted); padding-bottom: 6px; flex-shrink: 0; }
 .edition b { margin-left: 5px; padding: 3px 5px; border: 1px solid var(--line); border-radius: 4px; font-weight: 500; }
+.guide { border-block: 1px solid var(--line); font-size: 12px; }
+.guide summary { padding: 12px 4px; cursor: pointer; font-weight: 650; }
+.guide summary span { color: var(--muted); font-weight: 400; margin-left: 8px; }
+.guide summary:focus-visible { outline: 2px solid var(--team-accent); outline-offset: 2px; }
+.guideBody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 28px; padding: 8px 4px 20px; }
+.guideBody h2 { font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+.guideBody p { color: var(--muted); line-height: 1.7; }
+.shortcuts { grid-column: 1 / -1; }
+.shortcuts kbd { color: var(--foreground); border: 1px solid var(--line); border-radius: 3px; padding: 1px 4px; }
+@media (max-width: 600px) { .guideBody { grid-template-columns: 1fr; } .guide summary span { display: block; margin: 6px 0 0 16px; } }
 @media (min-width: 1100px) {
   .sidebar { display: flex; flex-direction: column; position: sticky; top: 0; height: 100dvh; overflow-y: auto; padding: 30px 18px 20px; background: var(--workspace-rail); border-right: 1px solid var(--line); }
   .brand { display: flex; align-items: center; gap: 11px; margin: 0 8px 28px; }

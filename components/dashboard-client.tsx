@@ -76,7 +76,7 @@ import { DriverShowcase } from "@/components/driver-showcase";
 import { DriverGrid } from "@/components/driver-grid";
 import { evidenceTimestamp } from "@/lib/evidence-time";
 import { driverStanding, driverMetric } from "@/lib/driver-metrics";
-import { WorkspaceNavigation, WorkspaceHeading } from "@/components/workspace-navigation";
+import { WorkspaceNavigation, WorkspaceHeading, RaceReadingGuide } from "@/components/workspace-navigation";
 import type { PitWallMode } from "@/lib/pit-wall-ai";
 import { formatBriefDate } from "@/lib/pit-wall-presentation";
 import { briefCheckpointKey, listBriefCheckpoints, updateBriefCheckpoint, type BriefCheckpoints, type BriefLibraryEntry } from "@/lib/brief-checkpoints";
@@ -5351,6 +5351,7 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
 
   useEffect(() => {
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const target = event.target as HTMLElement | null;
       if (
         target?.tagName === "INPUT" ||
@@ -5516,11 +5517,12 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
 
       <DashboardTabs activeTab={activeTab} onChange={setActiveTab} />
       <WorkspaceHeading active={activeTab} season={data.season}/>
+      {activeTab === "live" && <RaceReadingGuide />}
 
       {activeTab === "live" && <div className="race-view-switch" role="group" aria-label="Race room view">
         <div><button aria-pressed={!driverStudio} onClick={() => setDriverStudio(false)}><Radio size={14}/>Race desk</button>
         <button aria-pressed={driverStudio} onClick={() => setDriverStudio(true)}><Users size={14}/>Driver studio</button></div>
-        <span>{driverStudio ? "Explore the grid in 3D. Open a dossier to compare drivers." : "Session timing and race control, with source context."}</span>
+        <span>{driverStudio ? "Explore the grid in 3D. Open a dossier to compare drivers." : <><a href="#race-timing">Jump to timing ↓</a><a href="#race-evidence">Track & brief ↓</a></>}</span>
       </div>}
 
       {(activeTab === "live" && driverStudio) || activeTab === "season" ? <WidgetBoundary label="Driver showcase">
@@ -5550,16 +5552,19 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
             />
           </div>
 
-          <div className="deferred-race-panel order-3 grid min-w-0 gap-4 sm:gap-5">
+          <details className="race-feed-drawer order-3 min-w-0">
+            <summary>Race control & team radio <span>Open messages and available recordings</span></summary>
+            <div className="grid gap-4 p-3 sm:gap-5 sm:p-4">
             <WidgetBoundary label="Race control">
               <RaceControlPanel raceControl={data.raceControl} initialNow={snapshotNow} />
             </WidgetBoundary>
             <WidgetBoundary label="Team radio">
               <TeamRadioPanel radio={teamRadio} sourceMeta={teamRadioSource} />
             </WidgetBoundary>
-          </div>
+            </div>
+          </details>
 
-          <div className="order-1 min-w-0">
+          <div id="race-timing" tabIndex={-1} className="race-anchor order-1 min-w-0">
             <WidgetBoundary label="Live timing">
               <TimingBoardPanel
                 timing={timingTower}
@@ -5569,7 +5574,7 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
             </WidgetBoundary>
           </div>
 
-          <div className="deferred-race-panel order-4 grid min-w-0 gap-4 sm:gap-5 xl:grid-cols-[minmax(0,0.85fr)_minmax(420px,1.15fr)]">
+          <div id="race-evidence" tabIndex={-1} className="race-anchor deferred-race-panel order-4 grid min-w-0 gap-4 sm:gap-5 xl:grid-cols-[minmax(0,0.85fr)_minmax(420px,1.15fr)]">
             <BriefingPanel
               dashboard={data}
               selectedDriver={selectedDriver}

@@ -1,7 +1,12 @@
 @import "tailwindcss";
 
+.race-feed-drawer { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.race-feed-drawer > summary { padding: 16px; cursor: pointer; font-size: 13px; font-weight: 650; }
+.race-feed-drawer > summary span { display: inline-block; margin-left: 8px; color: var(--muted); font-size: 11px; font-weight: 400; }
+.race-feed-drawer > summary:focus-visible { outline: 2px solid var(--team-accent); outline-offset: 3px; }
+
 /* Workspace rhythm: quiet navigation around a cinematic focal point. */
-.workspace-content { display: flex; flex-direction: column; gap: 22px; min-width: 0; width: 100%; }
+.workspace-content { display: flex; flex-direction: column; gap: 14px; min-width: 0; width: 100%; }
 .deferred-race-panel { content-visibility: auto; contain-intrinsic-block-size: auto 460px; }
 .race-view-switch { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 .race-view-switch > div { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
@@ -9,6 +14,9 @@
 .race-view-switch button[aria-pressed="true"] { color: var(--foreground); background: var(--workspace-selected); }
 .race-view-switch button:focus-visible { outline: 2px solid var(--team-accent); outline-offset: 2px; }
 .race-view-switch > span { color: var(--muted); font-size: 11px; line-height: 1.6; }
+.race-view-switch a { display: inline-block; padding: 10px 4px; margin-left: 12px; text-decoration: underline; text-underline-offset: 4px; }
+.race-view-switch a:focus-visible, .race-anchor:focus-visible { outline: 2px solid var(--team-accent); outline-offset: 3px; }
+.race-anchor { scroll-margin-top: 16px; }
 #workspace-content { scroll-margin-top: 20px; }
 @media (min-width: 1100px) {
   main.app-shell { display: grid; grid-template-columns: 242px minmax(0, 1fr); align-items: start; gap: 0; max-width: none; padding: 0; }
