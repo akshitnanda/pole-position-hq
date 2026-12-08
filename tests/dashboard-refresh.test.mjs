@@ -121,10 +121,23 @@ test("a hung upstream collection ends within one shared budget, including later 
     },
   });
   const start = performance.now();
-  const dashboard = await getDashboardData();
-  assert.ok(performance.now() - start < 1000, "later stages must not begin fresh timeout/retry windows");
-  assert.ok(requests > 0);
-  assert.deepEqual(dashboard.timingTower.entries, []);
+  let watchdog;
+  try {
+    // AbortSignal.timeout uses an unreferenced timer. Real HTTP requests keep
+    // Node alive, but this deliberately handle-free fake provider does not.
+    // Keep the test alive until abort, and fail rather than hang if it regresses.
+    const dashboard = await Promise.race([
+      getDashboardData(),
+      new Promise((_, reject) => {
+        watchdog = setTimeout(() => reject(new Error("Collection did not settle after its abort budget")), 2000);
+      }),
+    ]);
+    assert.ok(performance.now() - start < 1000, "later stages must not begin fresh timeout/retry windows");
+    assert.ok(requests > 0);
+    assert.deepEqual(dashboard.timingTower.entries, []);
+  } finally {
+    clearTimeout(watchdog);
+  }
 });
 
 test("refresh timeout resolves with an error while preserving the cached snapshot", async () => {
