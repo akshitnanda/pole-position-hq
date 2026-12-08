@@ -14,6 +14,7 @@ export type SessionSummary = {
 };
 
 export type DriverInsight = {
+  standingsAvailable?: boolean;
   id: string;
   fullName: string;
   firstName: string;

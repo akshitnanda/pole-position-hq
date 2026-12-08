@@ -1,0 +1,49 @@
+.desk { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); min-width: 0; overflow: hidden; scroll-margin-top: 16px; }
+.desk:focus-visible { outline: 2px solid var(--team-accent); outline-offset: 2px; }
+.header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+.eyebrow { font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+.header h2 { font-size: 20px; font-weight: 750; letter-spacing: -.025em; margin: 4px 0; }
+.header p, .note, .receipt p { color: var(--muted); font-size: 11px; line-height: 1.6; }
+.header a { flex-shrink: 0; font-size: 11px; text-decoration: underline; text-underline-offset: 4px; padding: 10px 0; }
+.monitor { display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
+.timing, .context { min-width: 0; scroll-margin-top: 16px; }
+.context { border-left: 1px solid var(--line); }
+.panelTitle { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; }
+.panelTitle h3 { font-size: 12px; font-weight: 700; }
+.panelTitle > span, .panelTitle button { font-size: 10px; color: var(--muted); }
+.panelTitle button { text-decoration: underline; text-underline-offset: 3px; min-height: 32px; cursor: pointer; }
+.panelTitle button:disabled { opacity: .6; cursor: default; }
+.scroller { max-height: 490px; overflow: auto; scrollbar-gutter: stable; overscroll-behavior: contain; }
+.scroller table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 11px; font-variant-numeric: tabular-nums; text-align: left; }
+.scroller th { position: sticky; top: 0; z-index: 1; background: var(--panel); color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .04em; height: 32px; }
+.scroller th, .scroller td { padding: 0 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.scroller td:first-child { font-weight: 700; }
+.scroller td button { display: flex; align-items: center; gap: 8px; min-height: 44px; width: 100%; text-align: left; cursor: pointer; padding: 4px 0; }
+.scroller td button i { height: 24px; width: 3px; flex-shrink: 0; border-radius: 2px; }
+.scroller td button span { font-weight: 700; }
+.scroller td small { display: block; font-size: 9px; color: var(--muted); font-weight: 400; margin-top: 2px; max-width: 165px; overflow: hidden; text-overflow: ellipsis; }
+.scroller tr[data-selected=true] { background: var(--workspace-selected); }
+.scroller tr[data-selected=true] td:first-child { box-shadow: inset 3px 0 var(--team-accent); }
+.scroller tr:hover { background: var(--workspace-selected); }
+.receipt { border-top: 1px solid var(--line); font-size: 11px; padding: 12px 14px; }
+.receipt summary { cursor: pointer; }
+.receipt p { margin-top: 10px; }
+.driverName { margin: -6px 14px 0; color: var(--muted); font-size: 11px; }
+.track svg { display: block; width: 100%; height: 150px; }
+.sectors { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; margin: 4px 14px 10px; }
+.sectors > div { border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+.sectors span { display: block; font-size: 9px; color: var(--muted); }
+.sectors strong { font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.track > .note, .control > .note, .message { margin: 0 14px 12px; }
+.control { border-top: 1px solid var(--line); }
+.message { font-size: 12px; line-height: 1.5; font-weight: 600; }
+.events { max-height: 140px; overflow: auto; overscroll-behavior: contain; padding: 0 14px 12px; list-style: none; }
+.events:focus-visible { outline: 2px solid var(--team-accent); outline-offset: -2px; }
+.events li { border-top: 1px solid var(--line); padding: 10px 0; font-size: 11px; line-height: 1.5; }
+.events time, .events span { color: var(--muted); font-size: 9px; }
+.empty, .noMap { padding: 20px 14px; font-size: 12px; line-height: 1.7; }
+.empty p { color: var(--muted); margin-top: 8px; }
+.desk button:focus-visible, .desk a:focus-visible, .desk summary:focus-visible, .scroller:focus-visible, .timing:focus-visible, .context:focus-visible { outline: 2px solid var(--team-accent); outline-offset: -2px; }
+@media (max-width: 1250px) { .monitor { grid-template-columns: minmax(0, 1fr) 300px; } .scroller th, .scroller td { padding-inline: 7px; } }
+@media (max-width: 1000px) { .desk, .timing, .context { scroll-margin-top: 80px; } .monitor { grid-template-columns: 1fr; } .context { border-left: 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; } .control { border-top: 0; border-left: 1px solid var(--line); } }
+@media (max-width: 600px) { .header { align-items: flex-start; flex-direction: column; gap: 2px; padding: 14px; } .header h2 { font-size: 18px; } .context { grid-template-columns: 1fr; } .control { border-left: 0; border-top: 1px solid var(--line); } .scroller { max-height: 360px; } .scroller table { min-width: 430px; } .scroller td small { max-width: 130px; } }

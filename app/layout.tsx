@@ -6,7 +6,7 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL
   ? new URL(process.env.NEXT_PUBLIC_SITE_URL)
   : process.env.VERCEL_URL
     ? new URL(`https://${process.env.VERCEL_URL}`)
-    : new URL("https://pole-position-hq.vercel.app");
+    : new URL("https://polehq.vercel.app");
 
 export const metadata: Metadata = {
   metadataBase: siteUrl,
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     template: "%s | Pole Position HQ",
   },
   description:
-    "A premium Formula 1 command center with telemetry, timing, news activity, race intelligence, fantasy trends, and a broadcast-inspired command surface.",
+    "Read F1 session timing, explore driver comparisons and save source-linked race briefings, with explicit snapshot dates and feed limitations.",
   applicationName: "Pole Position HQ",
   keywords: [
     "Formula 1",
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Pole Position HQ",
     description:
-      "Track the next session, scrub telemetry, monitor F1 news activity, and explore race intelligence in a premium command center.",
+      "Read the race. Follow your driver. F1 session timing, driver comparisons and source-linked briefings in one workspace.",
     type: "website",
     images: ["/opengraph-image"],
   },
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Pole Position HQ",
     description:
-      "A polished F1 command center with telemetry, timing context, news activity, race intelligence, and a fantasy sandbox.",
+      "F1 session timing, driver comparisons and source-linked briefings, with clear session dates and feed status.",
     images: ["/twitter-image"],
   },
 };

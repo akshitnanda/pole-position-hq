@@ -1,6 +1,35 @@
 @import "tailwindcss";
 
+.race-feed-drawer, .race-secondary-drawer { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.race-feed-drawer > summary, .race-secondary-drawer > summary { padding: 16px; cursor: pointer; font-size: 13px; font-weight: 650; }
+.race-feed-drawer > summary span, .race-secondary-drawer > summary span { display: inline-block; margin-left: 8px; color: var(--muted); font-size: 11px; font-weight: 400; }
+.race-feed-drawer > summary:focus-visible, .race-secondary-drawer > summary:focus-visible { outline: 2px solid var(--team-accent); outline-offset: 3px; }
+.workspace-content[data-race-desk=true] #workspace-title { font-size: clamp(25px, 2.5vw, 34px); }
+
+/* Workspace rhythm: quiet navigation around a cinematic focal point. */
+.workspace-content { display: flex; flex-direction: column; gap: 14px; min-width: 0; width: 100%; }
+.deferred-race-panel { content-visibility: auto; contain-intrinsic-block-size: auto 460px; }
+.race-view-switch { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.race-view-switch > div { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
+.race-view-switch button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 15px; min-height: 42px; border-radius: 6px; font-size: 12px; cursor: pointer; color: var(--muted); }
+.race-view-switch button[aria-pressed="true"] { color: var(--foreground); background: var(--workspace-selected); }
+.race-view-switch button:focus-visible { outline: 2px solid var(--team-accent); outline-offset: 2px; }
+.race-view-switch > span { color: var(--muted); font-size: 11px; line-height: 1.6; }
+.race-view-switch a { display: inline-block; padding: 10px 4px; margin-left: 12px; text-decoration: underline; text-underline-offset: 4px; }
+.race-view-switch a:focus-visible, .race-anchor:focus-visible { outline: 2px solid var(--team-accent); outline-offset: 3px; }
+.race-anchor { scroll-margin-top: 16px; }
+#workspace-content { scroll-margin-top: 20px; }
+@media (min-width: 1100px) {
+  main.app-shell { display: grid; grid-template-columns: 242px minmax(0, 1fr); align-items: start; gap: 0; max-width: none; padding: 0; }
+  .workspace-content { padding: 24px 36px 32px; max-width: 1460px; margin-inline: auto; }
+  .workspace-content .app-header { min-height: 49px; justify-content: flex-end; padding-bottom: 16px; }
+  .workspace-content .app-header > div:first-child, .workspace-content .dashboard-tabs { display: none; }
+}
+
 :root {
+  --workspace-rail: #eeede8;
+  --sector-slower: #896400;
+  --workspace-selected: #e3e2dc;
   --f1-red: #e10600;
   --asphalt: #1a1f23;
   --carbon-fiber: #2c2e31;
@@ -24,10 +53,13 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --background: #0d1118;
-    --foreground: #f6f8fb;
-    --panel: rgba(20, 25, 34, 0.78);
-    --panel-strong: rgba(28, 34, 45, 0.92);
+    --workspace-rail: #171819;
+    --sector-slower: #edc365;
+    --workspace-selected: #292b2c;
+    --background: #202122;
+    --foreground: #eeefeb;
+    --panel: #242627;
+    --panel-strong: #292b2c;
     --muted: rgba(210, 218, 230, 0.7);
     --line: rgba(255, 255, 255, 0.1);
     --surface: rgba(255, 255, 255, 0.055);
@@ -40,11 +72,14 @@
 }
 
 :root[data-theme="dark"] {
+  --workspace-rail: #171819;
+  --sector-slower: #edc365;
+  --workspace-selected: #292b2c;
   color-scheme: dark;
-  --background: #0d1118;
-  --foreground: #f6f8fb;
-  --panel: rgba(20, 25, 34, 0.78);
-  --panel-strong: rgba(28, 34, 45, 0.92);
+  --background: #202122;
+  --foreground: #eeefeb;
+  --panel: #242627;
+  --panel-strong: #292b2c;
   --muted: rgba(210, 218, 230, 0.7);
   --line: rgba(255, 255, 255, 0.1);
   --surface: rgba(255, 255, 255, 0.055);
@@ -87,24 +122,16 @@ body::after {
 }
 
 body::before {
-  background:
-    linear-gradient(135deg, rgba(225, 6, 0, 0.045), transparent 28%),
-    linear-gradient(180deg, #faf9f6 0%, #f4f3ef 46%, #eceae5 100%);
+  background: var(--background);
 }
 
 :root[data-theme="dark"] body::before {
-  background:
-    linear-gradient(135deg, rgba(225, 6, 0, 0.12), transparent 30%),
-    linear-gradient(225deg, rgba(0, 161, 155, 0.1), transparent 32%),
-    linear-gradient(180deg, #111722 0%, #0d1118 56%, #080b10 100%);
+  background: var(--background);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) body::before {
-    background:
-      linear-gradient(135deg, rgba(225, 6, 0, 0.12), transparent 30%),
-      linear-gradient(225deg, rgba(0, 161, 155, 0.1), transparent 32%),
-      linear-gradient(180deg, #111722 0%, #0d1118 56%, #080b10 100%);
+    background: var(--background);
   }
 }
 

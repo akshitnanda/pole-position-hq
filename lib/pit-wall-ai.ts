@@ -1,4 +1,5 @@
 import type { DashboardData, DriverInsight, SessionSummary } from "@/lib/types";
+import { hasDriverStandings } from "@/lib/driver-metrics";
 
 export const PIT_WALL_MODES = ["race-brief", "driver-focus", "weekend-outlook"] as const;
 
@@ -129,9 +130,9 @@ export function buildPitWallEvidence(
         `DRIVER-${selectedDriver.abbreviation}`,
         "driver",
         selectedDriver.fullName,
-        `P${selectedDriver.standingPosition} in the championship with ${selectedDriver.points} points for ${selectedDriver.teamName}.`,
-        "F1 standings",
-        `${data.season} championship standings`,
+        hasDriverStandings(selectedDriver) ? `P${selectedDriver.standingPosition} in the championship with ${selectedDriver.points} points for ${selectedDriver.teamName}.` : `${selectedDriver.fullName}, ${selectedDriver.teamName}. Championship standings and career totals are unavailable in this snapshot.`,
+        hasDriverStandings(selectedDriver) ? "F1 standings" : "OpenF1 driver context; standings unavailable",
+        hasDriverStandings(selectedDriver) ? `${data.season} championship standings` : `${data.season} driver identity only`,
       ),
     );
 

@@ -3,23 +3,21 @@ function SkeletonBlock({
 }: {
   className: string;
 }) {
-  return <div className={`animate-pulse rounded-3xl bg-white/6 ${className}`} />;
+  return <div aria-hidden="true" className={`rounded-xl border border-[var(--line)] bg-[var(--panel)] ${className}`} />;
 }
 
 export function DashboardLoading() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-[1480px] flex-col gap-4 px-3 py-4 sm:gap-5 sm:px-6 sm:py-5 lg:px-8 lg:py-7">
-      <SkeletonBlock className="h-[260px] w-full sm:h-[300px]" />
-      <div className="grid gap-4 sm:gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
-        <div className="grid gap-4 sm:gap-5">
-          <SkeletonBlock className="h-[440px] w-full sm:h-[500px]" />
-          <SkeletonBlock className="h-[320px] w-full" />
-          <SkeletonBlock className="h-[300px] w-full" />
-        </div>
-        <div className="grid gap-4 sm:gap-5">
-          <SkeletonBlock className="h-[760px] w-full sm:h-[860px]" />
-        </div>
+    <main aria-busy="true" className="mx-auto flex min-h-screen max-w-[1480px] flex-col gap-4 px-4 py-8 sm:gap-5 sm:px-8 lg:px-12">
+      <p className="text-xs font-semibold uppercase tracking-widest">Pole Position HQ</p>
+      <h1 className="text-3xl font-bold tracking-tight">Read the race. Follow your driver.</h1>
+      <p role="status" className="max-w-xl text-sm leading-6 text-[var(--muted)]">Loading the race desk and checking available sources. Session dates, snapshot timestamps and feed limitations will appear with the data.</p>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <SkeletonBlock className="h-28" />
+        <SkeletonBlock className="h-28" />
+        <SkeletonBlock className="h-28" />
       </div>
+      <SkeletonBlock className="h-[440px] w-full" />
     </main>
   );
 }

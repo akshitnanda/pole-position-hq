@@ -1,0 +1,132 @@
+{
+  "phase": "reading-review",
+  "serverMode": "production",
+  "capturedAt": "2026-12-08T00:10:16.296Z",
+  "base": "http://127.0.0.1:3012",
+  "runs": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "consoleErrors": [],
+      "readyMs": 1461,
+      "performance": {
+        "paints": [
+          {
+            "name": "first-paint",
+            "ms": 924
+          },
+          {
+            "name": "first-contentful-paint",
+            "ms": 924
+          }
+        ],
+        "transferredBytes": 477976
+      },
+      "pageWidth": 1440,
+      "guideAccessibility": [],
+      "feedAccessibility": [],
+      "guideAndFeeds": "passed: keyboard open/close; explanatory content available; feeds collapsed initially",
+      "workspaceHotkeys": "passed: 2 opens Analysis, 1 returns to Race room, modified shortcut ignored",
+      "raceAnchors": "passed: timing and evidence links scroll and transfer keyboard focus",
+      "accessibility": [],
+      "deferredPanels": "passed: all secondary panels reveal on scroll without horizontal overflow",
+      "scene": {
+        "status": "ready",
+        "settledMs": 1134,
+        "reducedMotion": true
+      },
+      "studioAccessibility": [],
+      "staticFallback": "passed; canvas released",
+      "libraryRevisitAndExport": "passed: explicit reopen, full manual selection, readonly preview",
+      "interactions": "passed"
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "consoleErrors": [],
+      "readyMs": 1154,
+      "performance": {
+        "paints": [
+          {
+            "name": "first-paint",
+            "ms": 140
+          },
+          {
+            "name": "first-contentful-paint",
+            "ms": 140
+          }
+        ],
+        "transferredBytes": 477976
+      },
+      "pageWidth": 390,
+      "guideAccessibility": [],
+      "feedAccessibility": [],
+      "guideAndFeeds": "passed: keyboard open/close; explanatory content available; feeds collapsed initially",
+      "workspaceHotkeys": "passed: 2 opens Analysis, 1 returns to Race room, modified shortcut ignored",
+      "raceAnchors": "passed: timing and evidence links scroll and transfer keyboard focus",
+      "accessibility": [],
+      "deferredPanels": "passed: all secondary panels reveal on scroll without horizontal overflow",
+      "scene": {
+        "status": "ready",
+        "settledMs": 1054,
+        "reducedMotion": true
+      },
+      "studioAccessibility": [],
+      "staticFallback": "passed; canvas released",
+      "interactions": "passed"
+    },
+    {
+      "name": "tablet",
+      "width": 768,
+      "height": 1024,
+      "consoleErrors": [],
+      "readyMs": 1325,
+      "performance": {
+        "paints": [
+          {
+            "name": "first-paint",
+            "ms": 128
+          },
+          {
+            "name": "first-contentful-paint",
+            "ms": 128
+          }
+        ],
+        "transferredBytes": 477976
+      },
+      "pageWidth": 768,
+      "guideAccessibility": [],
+      "feedAccessibility": [],
+      "guideAndFeeds": "passed: keyboard open/close; explanatory content available; feeds collapsed initially",
+      "workspaceHotkeys": "passed: 2 opens Analysis, 1 returns to Race room, modified shortcut ignored",
+      "raceAnchors": "passed: timing and evidence links scroll and transfer keyboard focus",
+      "accessibility": [],
+      "deferredPanels": "passed: all secondary panels reveal on scroll without horizontal overflow",
+      "scene": {
+        "status": "ready",
+        "settledMs": 982,
+        "reducedMotion": true
+      },
+      "studioAccessibility": [],
+      "staticFallback": "passed; canvas released",
+      "interactions": "passed"
+    }
+  ],
+  "errors": [],
+  "fixture": {
+    "generatedAt": "2026-11-04T15:13:33.358Z",
+    "drivers": 24,
+    "timingStatus": "cached"
+  },
+  "failureFixture": {
+    "staleSnapshot": "2026-01-01T00:00:00Z",
+    "timing": "empty",
+    "refresh": "503 retains dashboard",
+    "webglUnavailable": "static artwork, rotation disabled",
+    "strategyWithoutTiming": "passed",
+    "shortViewport": "1440x600"
+  },
+  "deferredDebugSuite": "passed: loaded on engineering Analysis entry"
+}

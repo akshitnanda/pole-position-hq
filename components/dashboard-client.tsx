@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import {
   Activity,
   ArrowDown,
@@ -68,10 +69,25 @@ import {
   type SessionAlertLeadMinutes,
   type TelemetryReplaySpeed,
 } from "@/lib/store/ui-slice";
-import { F1TelemetrySuite } from "@/components/f1-telemetry-suite";
 import { PitWallAiPanel } from "@/components/pit-wall-ai";
+import { DashboardCommandMenu } from "@/components/dashboard-command-menu";
+import { CockpitStatus } from "@/components/cockpit-status";
+import { DriverShowcase } from "@/components/driver-showcase";
+import { DriverGrid } from "@/components/driver-grid";
+import { evidenceTimestamp } from "@/lib/evidence-time";
+import { driverStanding, driverMetric } from "@/lib/driver-metrics";
+import { WorkspaceNavigation, WorkspaceHeading, RaceReadingGuide } from "@/components/workspace-navigation";
+import { CompactRaceDesk } from "@/components/compact-race-desk";
+import type { PitWallMode } from "@/lib/pit-wall-ai";
+import { formatBriefDate } from "@/lib/pit-wall-presentation";
+import { briefCheckpointKey, listBriefCheckpoints, updateBriefCheckpoint, type BriefCheckpoints, type BriefLibraryEntry } from "@/lib/brief-checkpoints";
 
 const DASHBOARD_PREFS_KEY = "pphq-dashboard-prefs/v1";
+// The engineering-only suite owns Mapbox, Chart.js and motion. Loading the race
+// desk must not download or evaluate that dependency graph.
+const F1TelemetrySuite = dynamic(() => import("./f1-telemetry-suite").then(module => module.F1TelemetrySuite), {
+  loading: () => <div role="status" className="glass-panel p-6 text-sm text-[var(--muted)]">Loading telemetry tools…</div>,
+});
 const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--team-accent)] focus-visible:ring-offset-2";
 const TELEMETRY_REPLAY_SPEEDS = [0.5, 1, 2, 4, 8, 16] as const;
@@ -321,10 +337,11 @@ function ThemePicker({
   }, []);
 
   return (
-    <div ref={pickerRef} className="relative">
+    <div ref={pickerRef} className="static sm:relative">
       <button
         type="button"
         aria-haspopup="listbox"
+        aria-label={`Color theme: ${active.label}`}
         aria-expanded={isOpen}
         onClick={() => setIsOpen((open) => !open)}
         className={`utility-button inline-flex h-9 items-center gap-2 border border-[var(--line)] px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)] ${FOCUS_RING}`}
@@ -831,28 +848,7 @@ function formatDelta(value: number | null) {
 }
 
 function formatActivityTime(value: string | null) {
-  if (!value) {
-    return "monitoring";
-  }
-
-  const timestamp = new Date(value).getTime();
-  if (!Number.isFinite(timestamp)) {
-    return "monitoring";
-  }
-
-  const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60_000));
-  if (minutes < 60) {
-    return `${Math.max(1, minutes)}m`;
-  }
-
-  const hours = Math.floor(minutes / 60);
-  if (hours < 48) {
-    return `${hours}h`;
-  }
-
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(
-    new Date(value),
-  );
+  return evidenceTimestamp(value);
 }
 
 function getCategoryTone(category: DashboardData["activity"]["items"][number]["category"]) {
@@ -1790,7 +1786,7 @@ function PerformanceProfilePanel({
                   {driver.abbreviation}
                 </div>
                 <FunBadge
-                  label={`P${driver.standingPosition} championship`}
+                  label={`${driverStanding(driver)} championship`}
                   tone={driver.standingPosition <= 3 ? "accent" : "dark"}
                 />
               </div>
@@ -1808,11 +1804,11 @@ function PerformanceProfilePanel({
           <div className="mt-4 grid gap-2.5 sm:gap-3">
             <StatChip
               label="Championship points"
-              value={`${driver.points}`}
+              value={`${driverMetric(driver, "points")}`}
               accent={accent}
             />
-            <StatChip label="Season position" value={`P${driver.standingPosition}`} />
-            <StatChip label="Career podiums" value={`${driver.totalPodiums}`} />
+            <StatChip label="Season position" value={driverStanding(driver)} />
+            <StatChip label="Career podiums" value={`${driverMetric(driver, "totalPodiums")}`} />
           </div>
         </div>
 
@@ -2502,12 +2498,12 @@ function LiveActionDock({
                   Track map
                 </span>
                 <span className="text-[10px] uppercase tracking-[0.16em] text-white/48">
-                  {liveTiming.connection === "websocket" ? "current event" : "session replay"}
+                  Illustrated race order
                 </span>
               </div>
               <div className="mt-2 text-base font-semibold text-white">{circuitName}</div>
               <div className="text-[12px] text-white/55">
-                {layout.name} layout, scrub synced to telemetry
+                {layout.name} illustration. Placement follows race order, not GPS; scrubber selects telemetry samples.
               </div>
             </div>
             <div className="flex flex-wrap justify-end gap-2">
@@ -2528,7 +2524,7 @@ function LiveActionDock({
                 </span>
               ) : null}
               <span className="rounded-full border border-white/12 bg-white/8 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/70">
-                {liveTiming.connection === "websocket" ? "Live" : liveTiming.connection === "eventsource" ? "Replay" : "Offline"}
+                {liveTiming.connection === "websocket" ? "Transport connected" : liveTiming.connection === "eventsource" ? "Replay transport" : "Offline"}
               </span>
             </div>
           </div>
@@ -3431,11 +3427,11 @@ function DashboardTabs({
               className={`group flex min-w-0 items-center justify-center gap-1.5 px-2 py-2.5 text-left transition sm:gap-2 sm:px-3 ${FOCUS_RING} ${
                 active
                   ? "bg-[var(--team-accent)] text-[var(--theme-on-accent)]"
-                  : "text-[var(--muted)] hover:bg-[var(--line)] hover:text-[var(--foreground)]"
+                  : "text-[var(--foreground)] hover:bg-[var(--line)]"
               }`}
             >
               <span className={`telemetry-text hidden text-[9px] sm:inline ${active ? "opacity-60" : "opacity-45"}`}>{index + 1}</span>
-              <Icon size={14} aria-hidden="true" />
+              <Icon size={14} aria-hidden="true" className="hidden shrink-0 sm:block" />
               <span className="truncate text-xs font-semibold">{tab.label}</span>
             </button>
           );
@@ -3471,7 +3467,7 @@ function getSectorTone(
     return "border-[#00a76f]/30 bg-[#00a76f]/12 text-[#00a76f]";
   }
   if (state === "slower") {
-    return "border-[#d5a125]/25 bg-[#d5a125]/10 text-[#9b7416]";
+    return "border-[#d5a125]/25 bg-[#d5a125]/10 text-[var(--sector-slower)]";
   }
   return "border-[var(--line)] bg-[var(--surface)] text-[var(--muted)]";
 }
@@ -3555,7 +3551,7 @@ function TimingBoardPanel({
   );
   const sourceTone = getFeedTone(timing.status);
 
-  if (!timing.entries.length) {
+  if (!timing.session || !timing.entries.length) {
     return (
       <Panel>
         <div className="eyebrow">Race timing</div>
@@ -4812,7 +4808,9 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
       updatedAt: null,
       note: teamRadio.note,
     };
-  const refetch = () => query.refetch().unwrap();
+  // RTK's result promise resolves on failure; unwrap() would reject unattended
+  // auto-refresh and visibility handlers. query.error drives the snapshot banner.
+  const refetch = () => query.refetch();
   const isFetching = query.isFetching;
   const error = query.error;
 
@@ -4855,6 +4853,12 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
   const [hasMounted, setHasMounted] = useState(false);
   const [prefsLoaded, setPrefsLoaded] = useState(false);
   const [debugMode, setDebugMode] = useState(false);
+  const [briefMode, setBriefMode] = useState<PitWallMode>("race-brief");
+  const [briefCheckpoints, setBriefCheckpoints] = useState<BriefCheckpoints>({});
+  const [libraryOpenRequest, setLibraryOpenRequest] = useState(0);
+  const [driverStudio, setDriverStudio] = useState(false);
+  const briefLibrary = useMemo(() => listBriefCheckpoints(briefCheckpoints, data.standings, data.season),
+    [briefCheckpoints, data.standings, data.season]);
   const [notificationPermission, setNotificationPermission] = useState<
     "default" | "granted" | "denied" | "unsupported"
   >("default");
@@ -5143,6 +5147,7 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
   const visualThemeOptions = useMemo<VisualThemeOption[]>(() => {
     const teams = new Map<string, { accent: string; drivers: string[] }>();
     data.standings.forEach((driver) => {
+      if (!driver.teamName || driver.teamName === "Constructor unavailable") return;
       const current = teams.get(driver.teamName) ?? {
         accent: driver.teamColor,
         drivers: [],
@@ -5290,6 +5295,7 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
     if (
       !isTelemetryPlaying ||
       !isTelemetryReplay ||
+      (activeTab !== "analysis" && !(activeTab === "live" && !driverStudio)) ||
       !data.telemetrySamples.length
     ) {
       lastPlayFrameRef.current = null;
@@ -5301,6 +5307,7 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
     const lastElapsed = samples.at(-1)?.elapsed ?? firstElapsed;
     const replayDuration = Math.max(0.001, lastElapsed - firstElapsed);
     const tick = () => {
+      if (document.hidden) { lastPlayFrameRef.current = null; return; }
       const timestamp = performance.now();
       const previous = lastPlayFrameRef.current ?? timestamp;
       const frameDelta = Math.min(1_000, Math.max(0, timestamp - previous));
@@ -5339,14 +5346,19 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
     isTelemetryPlaying,
     isTelemetryReplay,
     telemetryReplaySpeed,
+    activeTab,
+    driverStudio,
   ]);
 
   useEffect(() => {
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const target = event.target as HTMLElement | null;
       if (
         target?.tagName === "INPUT" ||
         target?.tagName === "TEXTAREA" ||
+        target?.isContentEditable ||
+        target?.closest("button, a, select, summary, dialog, [role='tab'], [role='combobox'], [data-race-scroll]") ||
         target?.getAttribute("role") === "slider"
       ) {
         return;
@@ -5390,12 +5402,23 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
     return () => window.removeEventListener("keydown", handleKeyDown);
   });
 
+  function openBriefCheckpoint(entry: BriefLibraryEntry) {
+    if (entry.unavailableReason) return;
+    if (entry.driverId) selectDriver(entry.driverId);
+    setBriefMode(entry.mode);
+    setActiveTab("analysis");
+  }
+
   return (
     <main
       style={themeStyle}
       className="app-shell mx-auto flex min-h-screen max-w-[1540px] flex-col gap-4 px-3 py-3 sm:gap-5 sm:px-6 sm:py-5 lg:px-8 lg:py-6"
     >
-      <header className="app-header flex items-center justify-between gap-4 border-b border-[var(--line)] pb-3">
+      <WorkspaceNavigation active={activeTab} season={data.season} driver={selectedDriver} savedCount={briefLibrary.length}
+        onChange={setActiveTab} onBrief={() => { setBriefMode("driver-focus"); setActiveTab("analysis"); }}
+        onSavedBriefs={() => { setActiveTab("analysis"); setLibraryOpenRequest(value => value + 1); }} />
+      <div id="workspace-content" className="workspace-content" data-race-desk={activeTab === "live" && !driverStudio}>
+      <header className="app-header relative z-40 flex flex-col items-stretch justify-between gap-3 border-b border-[var(--line)] pb-3 sm:flex-row sm:items-center sm:gap-4">
         <div className="flex min-w-0 items-center gap-3 sm:gap-4">
           <div className="grid h-9 w-9 shrink-0 place-items-center bg-[var(--team-accent)] text-[11px] font-black tracking-[-0.04em] text-[var(--theme-on-accent)] sm:h-10 sm:w-10">
             P1
@@ -5418,7 +5441,28 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
                 : "Snapshot mode"}
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-nowrap justify-end gap-2">
+          <DashboardCommandMenu commands={[
+            ...briefLibrary.filter((entry) => !entry.unavailableReason).map((entry) => ({
+              id: `brief:${entry.key}`, label: entry.label, detail: `Saved checkpoint · ${formatBriefDate(entry.record.brief.snapshotGeneratedAt)} · ${entry.record.brief.selectionMethod === "nim" ? "NVIDIA ordered" : "Snapshot order"}`,
+              category: "Brief" as const, keywords: "saved checkpoint library return",
+              current: activeTab === "analysis" && entry.key === briefCheckpointKey(briefMode, selectedDriver?.id ?? null, data.season),
+              run: () => openBriefCheckpoint(entry) })),
+            ...DASHBOARD_TABS.map((tab) => ({ id: `view:${tab.id}`, label: tab.label, detail: tab.description,
+              category: "Workspace" as const, current: activeTab === tab.id, keywords: "navigate open view",
+              run: () => setActiveTab(tab.id) })),
+            ...data.standings.map((driver) => ({ id: `driver:${driver.id}`, label: driver.fullName,
+              detail: `${driver.abbreviation} · ${driver.teamName} · Championship ${driverStanding(driver)}`,
+              category: "Driver" as const, current: driver.id === effectiveSelectedDriverId,
+              run: () => { selectDriver(driver.id); setBriefMode("driver-focus"); setActiveTab("analysis"); } })),
+            ...visualThemeOptions.map((theme) => ({ id: `theme:${theme.id}`, label: `${theme.label} theme`, detail: theme.detail,
+              category: "Theme" as const, current: theme.id === activeVisualTheme.id, keywords: "color colours livery",
+              run: () => changeVisualTheme(theme.id) })),
+            { id: "refresh", label: "Refresh dashboard", detail: isFetching ? "A refresh is already running" : "Request a new snapshot; keep current data while loading",
+              category: "Action", keywords: "reload update data", disabled: isFetching, run: () => { void refetch(); } },
+            { id: "appearance", label: "Cycle light / dark mode", detail: `Current appearance: ${ui.themeMode}`,
+              category: "Action", keywords: "system appearance", run: () => dispatch(cycleThemeMode()) },
+          ]} />
           <ThemePicker
             options={visualThemeOptions}
             value={activeVisualTheme?.id ?? "f1"}
@@ -5437,6 +5481,8 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
             type="button"
             onClick={() => void refetch()}
             aria-label="Refresh dashboard data"
+            disabled={isFetching}
+            aria-busy={isFetching}
             className={`utility-button inline-flex h-9 items-center gap-2 border border-[var(--line)] px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)] ${FOCUS_RING}`}
           >
             <RefreshCw size={14} className={isFetching ? "animate-spin" : ""} />
@@ -5446,7 +5492,7 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
       </header>
 
       {hasMounted && (!isOnline || error) ? (
-        <div className="glass-panel rounded-[20px] px-4 py-3 text-sm text-[var(--foreground)]">
+        <div role="status" className="glass-panel rounded-[20px] px-4 py-3 text-sm text-[var(--foreground)]">
           <div className="flex flex-wrap items-center gap-2">
             <span className="eyebrow">Status</span>
             {!isOnline ? (
@@ -5463,16 +5509,55 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
           <div className="mt-2 text-[13px] text-[var(--muted)] sm:text-sm">
             {!isOnline
               ? "You are offline. The dashboard keeps the latest successful snapshot and local preferences visible until connectivity returns."
-              : "The latest refresh failed, so the page is holding the last good server snapshot instead of blinking or clearing the UI."}
+              : error && "status" in error && error.status === "TIMEOUT_ERROR"
+                ? "Refresh took longer than 45 seconds. Your last successful snapshot is still visible. Try Refresh again when the feeds recover."
+                : "The latest refresh failed. Your last successful snapshot is still visible; try Refresh again when the feeds recover."}
           </div>
         </div>
       ) : null}
 
       <DashboardTabs activeTab={activeTab} onChange={setActiveTab} />
+      <WorkspaceHeading active={activeTab} season={data.season}/>
+      {activeTab === "live" && <RaceReadingGuide />}
 
-      {activeTab === "live" ? (
+      {activeTab === "live" && <div className="race-view-switch" role="group" aria-label="Race room view">
+        <div><button aria-pressed={!driverStudio} onClick={() => setDriverStudio(false)}><Radio size={14}/>Race desk</button>
+        <button aria-pressed={driverStudio} onClick={() => setDriverStudio(true)}><Users size={14}/>Driver studio</button></div>
+        <span>{driverStudio ? "Explore the grid in 3D. Open a dossier to compare drivers." : <><a href="#race-timing">Jump to timing ↓</a><a href="#race-evidence">Track & brief ↓</a></>}</span>
+      </div>}
+
+      {(activeTab === "live" && driverStudio) || activeTab === "season" ? <WidgetBoundary label="Driver showcase">
+        <DriverShowcase dashboard={data} driver={selectedDriver} onSelect={selectDriver}
+          onBrief={() => { setBriefMode("driver-focus"); setActiveTab("analysis"); }} />
+      </WidgetBoundary> : null}
+
+      {activeTab === "live" && driverStudio && <DriverGrid drivers={data.standings} selectedId={effectiveSelectedDriverId} season={data.season} onSelect={(id) => {
+        selectDriver(id);
+        window.requestAnimationFrame(() => {
+          document.getElementById("driver-showcase")?.scrollIntoView({ block: "start", behavior: "instant" });
+          document.getElementById("driver-showcase-name")?.focus({ preventScroll: true });
+        });
+      }}/>}
+
+      <CockpitStatus dashboard={data} driver={selectedDriver} compact={activeTab === "live" && !driverStudio}
+        onBrief={(mode) => { setBriefMode(mode); setActiveTab("analysis"); }} />
+
+      {activeTab === "live" && !driverStudio ? (
         <div className="grid gap-4 sm:gap-5">
-          <div className="order-2 min-w-0 md:order-1">
+          <div className="order-1 min-w-0">
+            <WidgetBoundary label="Compact race desk">
+              <CompactRaceDesk dashboard={{ ...data, timingTower }} selectedId={effectiveSelectedDriverId}
+                layout={timingTower.session && data.trackMap.circuitName === timingTower.session.circuitName && TRACK_LAYOUTS[data.trackMap.layoutKey] ? getTrackLayout(data.trackMap.layoutKey, data.trackMap.circuitName) : null}
+                onSelect={selectDriver} onExplore={() => {
+                  setDriverStudio(true);
+                  window.requestAnimationFrame(() => {
+                    document.getElementById("driver-showcase-name")?.focus({ preventScroll: true });
+                    document.getElementById("driver-showcase")?.scrollIntoView({ block: "start", behavior: "instant" });
+                  });
+                }} />
+            </WidgetBoundary>
+          </div>
+          <div className="deferred-race-panel order-2 min-w-0">
             <HeaderHero
               dashboard={data}
               selectedDriver={selectedDriver}
@@ -5481,16 +5566,20 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
             />
           </div>
 
-          <div className="order-3 grid min-w-0 gap-4 sm:gap-5 md:order-2">
+          <details className="race-feed-drawer order-3 min-w-0">
+            <summary>Race control & team radio <span>Open messages and available recordings</span></summary>
+            <div className="grid gap-4 p-3 sm:gap-5 sm:p-4">
             <WidgetBoundary label="Race control">
               <RaceControlPanel raceControl={data.raceControl} initialNow={snapshotNow} />
             </WidgetBoundary>
             <WidgetBoundary label="Team radio">
               <TeamRadioPanel radio={teamRadio} sourceMeta={teamRadioSource} />
             </WidgetBoundary>
-          </div>
+            </div>
+          </details>
 
-          <div className="order-1 min-w-0 md:order-3">
+          <details id="full-timing" tabIndex={-1} className="race-secondary-drawer race-anchor order-5 min-w-0">
+            <summary>Full timing sheet & sectors <span>All recorded intervals, sectors, tyres and pit stops</span></summary>
             <WidgetBoundary label="Live timing">
               <TimingBoardPanel
                 timing={timingTower}
@@ -5498,9 +5587,11 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
                 onSelect={selectDriver}
               />
             </WidgetBoundary>
-          </div>
+          </details>
 
-          <div className="order-4 grid min-w-0 gap-4 sm:gap-5 xl:grid-cols-[minmax(0,0.85fr)_minmax(420px,1.15fr)]">
+          <details className="race-secondary-drawer order-4 min-w-0">
+            <summary>Telemetry & briefing workspace <span>Inspect the sample scrubber and supporting brief</span></summary>
+            <div className="grid min-w-0 gap-4 p-3 sm:gap-5 xl:grid-cols-[minmax(0,0.85fr)_minmax(420px,1.15fr)]">
             <BriefingPanel
               dashboard={data}
               selectedDriver={selectedDriver}
@@ -5523,14 +5614,18 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
                 onScrub={scrubTo}
               />
             </WidgetBoundary>
-          </div>
+            </div>
+          </details>
         </div>
       ) : null}
 
       {activeTab === "analysis" ? (
         <div className="grid gap-4 sm:gap-5">
           <WidgetBoundary label="Pit Wall AI">
-            <PitWallAiPanel dashboard={data} selectedDriver={selectedDriver} onSelectDriver={selectDriver} />
+            <PitWallAiPanel dashboard={data} selectedDriver={selectedDriver} onSelectDriver={selectDriver}
+              mode={briefMode} onModeChange={setBriefMode} records={briefCheckpoints}
+              libraryEntries={briefLibrary} onOpenCheckpoint={openBriefCheckpoint} libraryOpenRequest={libraryOpenRequest} onLibraryOpened={() => setLibraryOpenRequest(0)}
+              onSaveRecord={(key, record) => setBriefCheckpoints((previous) => updateBriefCheckpoint(previous, key, record))} />
           </WidgetBoundary>
           <WidgetBoundary label="Strategy replay">
             <StrategyPanel
@@ -5632,7 +5727,7 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
           </span>
         ) : null}
         <span className="glass-pill rounded-full px-3 py-1.5">
-          Stable live demo
+          Source-aware race intelligence
         </span>
         <span className="glass-pill rounded-full px-3 py-1.5">
           Local prefs saved on this device
@@ -5641,6 +5736,7 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
           OpenF1, F1 GraphQL, Motorsport, The Race, Reddit, X-ready
         </span>
       </footer>
+      </div>
     </main>
   );
 }
