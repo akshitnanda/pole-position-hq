@@ -107,6 +107,39 @@ test("no race session means no session-scoped feed requests", async () => {
   assert.deepEqual(dashboard.timingTower.entries, []);
 });
 
+test("a hung upstream collection ends within one shared budget, including later provider stages", async () => {
+  const budget = loadModule("lib/dashboard-request-budget.ts", { fetch: () => {} });
+  let requests = 0;
+  const { getDashboardData } = loadModule("lib/dashboard-data.ts", {
+    mocks: { "./dashboard-request-budget": { ...budget, runWithDashboardBudget: task => budget.runWithDashboardBudget(task, 40) } },
+    fetch: (_url, { signal }) => {
+      requests++;
+      return new Promise((_, reject) => {
+        if (signal.aborted) reject(signal.reason);
+        else signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+      });
+    },
+  });
+  const start = performance.now();
+  let watchdog;
+  try {
+    // AbortSignal.timeout uses an unreferenced timer. Real HTTP requests keep
+    // Node alive, but this deliberately handle-free fake provider does not.
+    // Keep the test alive until abort, and fail rather than hang if it regresses.
+    const dashboard = await Promise.race([
+      getDashboardData(),
+      new Promise((_, reject) => {
+        watchdog = setTimeout(() => reject(new Error("Collection did not settle after its abort budget")), 2000);
+      }),
+    ]);
+    assert.ok(performance.now() - start < 1000, "later stages must not begin fresh timeout/retry windows");
+    assert.ok(requests > 0);
+    assert.deepEqual(dashboard.timingTower.entries, []);
+  } finally {
+    clearTimeout(watchdog);
+  }
+});
+
 test("refresh timeout resolves with an error while preserving the cached snapshot", async () => {
   const { configureStore } = nativeRequire("@reduxjs/toolkit");
   const { createApi, fetchBaseQuery } = nativeRequire("@reduxjs/toolkit/query/react");

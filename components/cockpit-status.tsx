@@ -35,7 +35,7 @@ export function CockpitStatus({ dashboard, driver, onBrief, compact = false }: {
         {archive && <span className={styles.meta}>Race date: <time dateTime={archive.dateStart}>{formatBriefDate(archive.dateStart)}</time></span>}
       </div>
     </div>
-    <details className={styles.health}>
+    <details id="source-health" tabIndex={-1} className={styles.health}>
       <summary>
         <span className={styles.healthTitle}><Database size={13} /> Source health <span className={styles.healthCount}>{health.summary}</span></span>
         <span className={styles.inspect}>Inspect <ChevronDown size={14} /></span>

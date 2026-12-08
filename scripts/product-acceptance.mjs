@@ -11,12 +11,13 @@ const browser = await chromium.launch({ channel: "chrome", headless: true });
 try {
   // This generated build artifact is an explicitly historical fixture, never a live claim.
   let fixture;
-  try { fixture = JSON.parse(await readFile(".acceptance/fixture.json", "utf8")); }
+  try { fixture = JSON.parse(await readFile("tests/fixtures/dashboard-historical.json", "utf8")); }
   catch { fixture = JSON.parse(await readFile(".next/server/app/api/dashboard.body", "utf8")); await writeFile(".acceptance/fixture.json", JSON.stringify(fixture)); }
   report.fixture = { generatedAt: fixture.generatedAt, drivers: fixture.standings.length, timingStatus: fixture.timingTower.status };
   for (const [name, width, height] of [["desktop", 1440, 900], ["mobile", 390, 844], ["tablet", 768, 1024], ["small-mobile", 320, 740]]) {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce", colorScheme: name === "desktop" ? "dark" : "light" });
     const page = await context.newPage();
+    await page.clock.setFixedTime(new Date("2026-11-05T12:00:00Z"));
     const run = { name, width, height, consoleErrors: [] }; report.runs.push(run);
     page.on("pageerror", error => run.consoleErrors.push(error.message));
     await page.route("**/api/dashboard", route => route.fulfill({ json: fixture }));
@@ -28,7 +29,7 @@ try {
     await page.getByRole("button", { name: "Refresh dashboard data" }).click();
     if (fixture.timingTower.session) await page.getByRole("region", { name: "Race cockpit" }).getByText(`${fixture.timingTower.session.circuitName} · ${fixture.timingTower.session.sessionName}`, { exact: true }).waitFor();
     run.readyMs = Math.round(performance.now() - start);
-    run.performance = await page.evaluate(() => ({ paints: performance.getEntriesByType("paint").map(p => ({ name: p.name, ms: Math.round(p.startTime) })), transferredBytes: performance.getEntriesByType("resource").reduce((sum, p) => sum + p.transferSize, 0) }));
+    run.performance = { note: "Not collected in clock-controlled interaction checks. Use test:performance for real-clock paint and transfer measurements." };
     run.pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     assert.ok(run.pageWidth <= width, `${name}: horizontal overflow`);
     await page.screenshot({ path: `.acceptance/${phase}-${name}-race.png` });
@@ -171,6 +172,7 @@ try {
     };
   });
   const page = await context.newPage();
+  await page.clock.setFixedTime(new Date("2026-11-05T12:00:00Z"));
   const stale = structuredClone(fixture);
   stale.standings = stale.standings.map(driver => ({ ...driver, standingsAvailable: false }));
   stale.generatedAt = "2026-01-01T00:00:00Z";
@@ -201,17 +203,17 @@ try {
   await page.screenshot({ path: `.acceptance/${phase}-failed-refresh.png` });
   report.failureFixture = { staleSnapshot: stale.generatedAt, timing: "empty", refresh: "503 retains dashboard", webglUnavailable: "static artwork, rotation disabled", strategyWithoutTiming: strategyDriver ? "passed" : "no fixture record", shortViewport: "1440x600" };
   await context.close();
-  const contractContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
-  const contractPage = await contractContext.newPage();
   const contractErrors = [];
-  contractPage.on("pageerror", error => contractErrors.push(error.message));
-  let contractFixture;
-  await contractPage.route("**/api/dashboard", route => route.fulfill({ json: contractFixture }));
-  await contractPage.route("**/api/live-timing", route => route.abort());
   report.compactContractFixtures = [];
   for (const variant of ["supported-illustration", "mismatched-circuit", "missing-session", "missing-driver"]) {
+    const contractContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+    const contractPage = await contractContext.newPage();
+    await contractPage.clock.setFixedTime(new Date("2026-11-05T12:00:00Z"));
+    contractPage.on("pageerror", error => contractErrors.push(error.message));
     // Synthetic contract variants retain historical lap values; they are not sporting results.
-    contractFixture = structuredClone(fixture);
+    const contractFixture = structuredClone(fixture);
+    await contractPage.route("**/api/dashboard", route => route.fulfill({ json: contractFixture }));
+    await contractPage.route("**/api/live-timing", route => route.abort());
     contractFixture.timingTower.session = variant === "missing-session" ? null : { ...fixture.timingTower.session, circuitName: "Yas Marina" };
     contractFixture.trackMap = { ...fixture.trackMap, circuitName: variant === "mismatched-circuit" ? "Other circuit" : "Yas Marina", layoutKey: "yas-marina" };
     if (variant === "missing-driver") contractFixture.timingTower.entries = contractFixture.timingTower.entries.filter(entry => entry.driverId !== fixture.standings[0].id);
@@ -251,11 +253,12 @@ try {
     assert.deepEqual(contractAxe, [], `${variant}: accessibility violations`);
     await contractPage.screenshot({ path: `.acceptance/${phase}-${variant}.png` });
     report.compactContractFixtures.push({ variant, expectedImage, messageCount: 24, accessibility: contractAxe });
+    await contractContext.close();
   }
   assert.deepEqual(contractErrors, []);
-  await contractContext.close();
   const debugContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const debugPage = await debugContext.newPage();
+  await debugPage.clock.setFixedTime(new Date("2026-11-05T12:00:00Z"));
   const debugErrors = [];
   debugPage.on("pageerror", error => debugErrors.push(error.message));
   await debugPage.route("**/api/dashboard", route => route.fulfill({ json: fixture }));
@@ -275,7 +278,7 @@ try {
   const actualResponse = await actualPage.request.get(`${base}/api/dashboard`);
   assert.equal(actualResponse.status(), 200);
   const actualData = await actualResponse.json();
-  report.actualApiResponse = { generatedAt: actualData.generatedAt, timingStatus: actualData.timingTower.status, session: actualData.timingTower.session, entries: actualData.timingTower.entries.length, mapCircuit: actualData.trackMap.circuitName, layoutKey: actualData.trackMap.layoutKey, raceControl: { flag: actualData.raceControl.flag, eventCount: actualData.raceControl.events.length }, sources: Object.fromEntries(Object.entries(actualData.sources).map(([key, value]) => [key, value.status])) };
+  report.actualApiResponse = { generatedAt: actualData.generatedAt, recovery: actualData.recovery ?? null, standingsCount: actualData.standings.length, timingStatus: actualData.timingTower.status, session: actualData.timingTower.session, entries: actualData.timingTower.entries.length, mapCircuit: actualData.trackMap.circuitName, layoutKey: actualData.trackMap.layoutKey, raceControl: { flag: actualData.raceControl.flag, eventCount: actualData.raceControl.events.length }, sources: Object.fromEntries(Object.entries(actualData.sources).map(([key, value]) => [key, value.status])) };
   await actualContext.close();
 } catch (error) { report.errors.push(error.stack ?? String(error)); process.exitCode = 1; }
 finally { await browser.close(); await writeFile(`.acceptance/${phase}.json`, JSON.stringify(report, null, 2)); console.log(JSON.stringify(report, null, 2)); }

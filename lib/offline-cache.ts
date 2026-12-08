@@ -1,4 +1,5 @@
 import type { DashboardData } from "./types";
+import { canRetainSnapshot, isDashboardSnapshot, primarySnapshotQuality } from "./dashboard-recovery";
 
 const DB_NAME = "pole-position-hq";
 const STORE_NAME = "session-snapshots";
@@ -34,6 +35,7 @@ function openDashboardDb(): Promise<IDBDatabase> {
     };
 
     request.onerror = () => reject(request.error ?? new Error("IndexedDB open failed"));
+    request.onblocked = () => reject(new Error("IndexedDB upgrade blocked"));
     request.onsuccess = () => resolve(request.result);
   });
 }
@@ -71,29 +73,34 @@ function getSessionKey(data: DashboardData) {
 }
 
 export async function saveDashboardSnapshot(data: DashboardData) {
-  if (!canUseIndexedDb()) {
+  if (!canUseIndexedDb() || !canRetainSnapshot(data, new Date().getUTCFullYear())) {
     return;
   }
+  try {
+    const existing = await listDashboardSnapshots();
+    if (existing.some(snapshot => canRetainSnapshot(snapshot.payload, data.season) && primarySnapshotQuality(snapshot.payload) > primarySnapshotQuality(data))) return;
+    const snapshot: CachedDashboardSnapshot = {
+      id: `${getSessionKey(data)}:${data.generatedAt}`,
+      generatedAt: data.generatedAt,
+      sessionKey: getSessionKey(data),
+      payload: data,
+    };
 
-  const snapshot: CachedDashboardSnapshot = {
-    id: `${getSessionKey(data)}:${data.generatedAt}`,
-    generatedAt: data.generatedAt,
-    sessionKey: getSessionKey(data),
-    payload: data,
-  };
+    await withStore("readwrite", (store) => {
+      store.put(snapshot);
+    });
 
-  await withStore("readwrite", (store) => {
-    store.put(snapshot);
-  });
-
-  const snapshots = await listDashboardSnapshots();
-  await Promise.all(
-    snapshots.slice(MAX_SNAPSHOTS).map((stale) =>
-      withStore("readwrite", (store) => {
-        store.delete(stale.id);
-      }),
-    ),
-  );
+    const snapshots = await listDashboardSnapshots();
+    await Promise.all(
+      snapshots.slice(MAX_SNAPSHOTS).map((stale) =>
+        withStore("readwrite", (store) => {
+          store.delete(stale.id);
+        }),
+      ),
+    );
+  } catch {
+    // Private mode, quota errors and disabled storage must not break the desk.
+  }
 }
 
 export async function listDashboardSnapshots() {
@@ -106,12 +113,17 @@ export async function listDashboardSnapshots() {
       store.getAll(),
     )) ?? [];
 
-  return snapshots.sort(
+  return snapshots.filter(snapshot => snapshot && typeof snapshot.id === "string" && isDashboardSnapshot(snapshot.payload)).sort(
     (a, b) => new Date(b.generatedAt).getTime() - new Date(a.generatedAt).getTime(),
   );
 }
 
 export async function loadLatestDashboardSnapshot() {
-  const [snapshot] = await listDashboardSnapshots();
-  return snapshot?.payload ?? null;
+  try {
+    const snapshots = await listDashboardSnapshots();
+    return snapshots.map(snapshot => snapshot.payload).filter(isDashboardSnapshot)
+      .find(payload => canRetainSnapshot(payload, new Date().getUTCFullYear())) ?? null;
+  } catch {
+    return null;
+  }
 }

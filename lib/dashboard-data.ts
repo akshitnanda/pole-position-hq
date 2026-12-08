@@ -18,6 +18,7 @@ import {
 } from "./types";
 import { XMLParser } from "fast-xml-parser";
 import { getEndpointConfig } from "./runtime-config";
+import { dashboardBudgetExpired, dashboardRequestSignal, runWithDashboardBudget } from "./dashboard-request-budget";
 import {
   canonicalizeConstructorName,
   findDriverMatch,
@@ -231,6 +232,8 @@ function resolveHeadshotUrl(value: string | null | undefined) {
 }
 
 async function fetchJson<T>(url: string): Promise<T> {
+  // Cache the validated dashboard checkpoint, not provider failures or stale
+  // per-endpoint responses whose age the collector cannot observe.
   let lastError: unknown;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
@@ -239,8 +242,8 @@ async function fetchJson<T>(url: string): Promise<T> {
           accept: "application/json",
           "user-agent": "PolePositionHQ/1.0",
         },
-        next: { revalidate: 120 },
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        cache: "no-store",
+        signal: dashboardRequestSignal(REQUEST_TIMEOUT_MS),
       });
 
       if (!response.ok) {
@@ -250,6 +253,7 @@ async function fetchJson<T>(url: string): Promise<T> {
       return response.json() as Promise<T>;
     } catch (error) {
       lastError = error;
+      if (dashboardBudgetExpired()) break;
       if (attempt < 2) {
         await new Promise((resolve) =>
           setTimeout(resolve, 400 * (attempt + 1) + (url.length % 173)),
@@ -333,8 +337,8 @@ async function fetchGraphQL<T>(query: string): Promise<T> {
       "user-agent": "PolePositionHQ/1.0",
     },
     body: JSON.stringify({ query }),
-    next: { revalidate: 120 },
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    cache: "no-store",
+    signal: dashboardRequestSignal(REQUEST_TIMEOUT_MS),
   });
 
   if (!response.ok) {
@@ -364,7 +368,7 @@ async function fetchText(url: string, revalidate = NEWS_REVALIDATE_SECONDS): Pro
       "user-agent": "PolePositionHQ/1.0",
     },
     next: { revalidate },
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    signal: dashboardRequestSignal(REQUEST_TIMEOUT_MS),
   });
 
   if (!response.ok) {
@@ -770,7 +774,7 @@ async function fetchXActivity(drivers: DriverInsight[], raceLabel: string) {
           "user-agent": "PolePositionHQ/1.0",
         },
         next: { revalidate: NEWS_REVALIDATE_SECONDS },
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        signal: dashboardRequestSignal(REQUEST_TIMEOUT_MS),
       },
     );
 
@@ -1043,8 +1047,8 @@ async function fetchFantasyBoard(
             accept: "application/json",
             "user-agent": "PolePositionHQ/1.0",
           },
-          next: { revalidate: 180 },
-          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+          cache: "no-store",
+          signal: dashboardRequestSignal(REQUEST_TIMEOUT_MS),
         });
 
         if (!response.ok) {
@@ -1892,6 +1896,10 @@ function buildRaceControl(
 }
 
 export async function getDashboardData(): Promise<DashboardData> {
+  return runWithDashboardBudget(buildDashboardData);
+}
+
+async function buildDashboardData(): Promise<DashboardData> {
   const endpoints = await getEndpointConfig();
   OPEN_F1_BASE = endpoints.openF1BaseUrl;
   GRAPHQL_ENDPOINT = endpoints.f1GraphqlEndpoint;
@@ -2281,7 +2289,7 @@ export async function getDashboardData(): Promise<DashboardData> {
         updatedAt: teamRadioClips.length ? generatedAt : null,
         note: teamRadioClips.length
           ? `Officially released clips from the archived ${telemetrySession?.circuitName ?? "race"} session. OpenF1 provides a limited selection, not a complete radio record.`
-          : "F1 released no team-radio clips for this archived session. No substitute audio or transcript is generated.",
+          : "No official clips could be loaded for this session. Coverage may be limited or the upstream feed unavailable; no substitute audio or transcript is generated.",
       },
     },
     activity,
@@ -2293,7 +2301,7 @@ export async function getDashboardData(): Promise<DashboardData> {
       updatedAt: teamRadioClips.length ? generatedAt : null,
       note: teamRadioClips.length
         ? "Official OpenF1 audio clips only. Transcripts are intentionally omitted until a sourced transcription pipeline is configured."
-        : "No official radio audio is available for this session; 2026 coverage is limited upstream.",
+        : "No official radio audio could be loaded for this session. Coverage and upstream availability may be limited.",
       clips: teamRadioClips,
     },
     weekendWeather,

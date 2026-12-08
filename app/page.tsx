@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import { DashboardClient } from "@/components/dashboard-client";
 import { DashboardLoading } from "@/components/dashboard-loading";
-import { getDashboardData } from "@/lib/dashboard-data";
+import { getResilientDashboardData } from "@/lib/resilient-dashboard";
 
 async function DashboardPage() {
-  const dashboard = await getDashboardData();
+  const dashboard = await getResilientDashboardData();
 
   return <DashboardClient initialData={dashboard} />;
 }

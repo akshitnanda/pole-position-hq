@@ -1,0 +1,43 @@
+{
+  "capturedAt": "2026-12-08T06:09:21.512Z",
+  "fixture": "Historical 4 November snapshot; fixed browser clock 5 November; synthetic outage/recovery variants",
+  "runs": [
+    {
+      "name": "desktop",
+      "coldEmpty": "explicit",
+      "empty200": "whole checkpoint retained",
+      "malformedAnd503": "retained",
+      "reload": "restored from real IndexedDB",
+      "offline": "retained",
+      "recovery": "new complete session replaces checkpoint",
+      "accessibility": []
+    },
+    {
+      "name": "mobile",
+      "coldEmpty": "explicit",
+      "empty200": "whole checkpoint retained",
+      "malformedAnd503": "retained",
+      "reload": "restored from real IndexedDB",
+      "offline": "retained",
+      "recovery": "new complete session replaces checkpoint",
+      "accessibility": []
+    },
+    {
+      "storage": "denied",
+      "result": "bad/unavailable storage does not break cold or recovered rendering"
+    },
+    {
+      "storage": "quota",
+      "result": "bad/unavailable storage does not break cold or recovered rendering"
+    },
+    {
+      "storage": "corrupt",
+      "result": "bad/unavailable storage does not break cold or recovered rendering"
+    },
+    {
+      "storage": "expired",
+      "result": "bad/unavailable storage does not break cold or recovered rendering"
+    }
+  ],
+  "errors": []
+}

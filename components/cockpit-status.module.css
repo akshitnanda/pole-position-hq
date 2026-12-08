@@ -13,7 +13,9 @@ button.cell:disabled { cursor: default; opacity: .6; }
 .compact .cell { padding: 10px 14px; gap: 4px; }
 .compact .cell strong { font-size: 14px; }
 .compact .cell:last-child .meta ~ .meta { display: none; }
-.health { border-top: 1px solid var(--line); }
+.health { border-top: 1px solid var(--line); scroll-margin-top: 16px; }
+.health:focus-visible { outline: 2px solid var(--team-accent); outline-offset: -2px; }
+@media (max-width: 1099px) { .health { scroll-margin-top: 80px; } }
 .health summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; padding: 10px 20px; font-size: 10px; }
 .health summary::-webkit-details-marker { display: none; }
 .healthTitle { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 650; }

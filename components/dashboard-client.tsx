@@ -78,6 +78,8 @@ import { evidenceTimestamp } from "@/lib/evidence-time";
 import { driverStanding, driverMetric } from "@/lib/driver-metrics";
 import { WorkspaceNavigation, WorkspaceHeading, RaceReadingGuide } from "@/components/workspace-navigation";
 import { CompactRaceDesk } from "@/components/compact-race-desk";
+import { chooseDashboardSnapshot } from "@/lib/dashboard-recovery";
+import { FeedRecovery } from "@/components/feed-recovery";
 import type { PitWallMode } from "@/lib/pit-wall-ai";
 import { formatBriefDate } from "@/lib/pit-wall-presentation";
 import { briefCheckpointKey, listBriefCheckpoints, updateBriefCheckpoint, type BriefCheckpoints, type BriefLibraryEntry } from "@/lib/brief-checkpoints";
@@ -4768,8 +4770,7 @@ function WatchlistPanel({
 export function DashboardClient({ initialData }: { initialData: DashboardData }) {
   const dispatch = useAppDispatch();
   const query = useGetDashboardQuery();
-  const [offlineData, setOfflineData] = useState<DashboardData | null>(null);
-  const data = query.data ?? offlineData ?? initialData;
+  const data = query.data ?? initialData;
   const timingTower: DashboardData["timingTower"] = data.timingTower ?? {
     session: data.telemetrySession,
     status: "empty",
@@ -4815,19 +4816,22 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
   const error = query.error;
 
   useEffect(() => {
-    dispatch(
-      dashboardApi.util.upsertQueryData("getDashboard", undefined, initialData),
-    );
-    void saveDashboardSnapshot(initialData);
-  }, [dispatch, initialData]);
-
-  useEffect(() => {
-    void loadLatestDashboardSnapshot().then((snapshot) => {
-      if (snapshot) {
-        setOfflineData(snapshot);
-      }
+    let active = true;
+    dispatch((innerDispatch, getState) => {
+      const previous = dashboardApi.endpoints.getDashboard.select()(getState()).data;
+      void innerDispatch(dashboardApi.util.upsertQueryData("getDashboard", undefined, chooseDashboardSnapshot(initialData, previous)));
     });
-  }, []);
+    void loadLatestDashboardSnapshot().then((snapshot) => {
+      if (!active) return;
+      dispatch((innerDispatch, getState) => {
+        const current = dashboardApi.endpoints.getDashboard.select()(getState()).data ?? initialData;
+        const restored = chooseDashboardSnapshot(current, snapshot, "browser");
+        if (restored !== current) void innerDispatch(dashboardApi.util.upsertQueryData("getDashboard", undefined, restored));
+        void saveDashboardSnapshot(restored);
+      });
+    });
+    return () => { active = false; };
+  }, [dispatch, initialData]);
 
   useVisibilityRefresh(refetch);
   const isOnline = useOnlineStatus();
@@ -5541,6 +5545,9 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
 
       <CockpitStatus dashboard={data} driver={selectedDriver} compact={activeTab === "live" && !driverStudio}
         onBrief={(mode) => { setBriefMode(mode); setActiveTab("analysis"); }} />
+      <FeedRecovery dashboard={data} busy={isFetching} savedCount={briefLibrary.length} onRetry={refetch}
+        onSaved={() => { setActiveTab("analysis"); setLibraryOpenRequest(value => value + 1); }}
+        onStudio={() => { setActiveTab("live"); setDriverStudio(true); }} />
 
       {activeTab === "live" && !driverStudio ? (
         <div className="grid gap-4 sm:gap-5">
