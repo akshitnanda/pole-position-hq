@@ -279,6 +279,7 @@ export type DashboardFeedMeta = {
 };
 
 export type DashboardData = {
+  recovery?: { source: "browser" | "previous-response" | "server-cache"; requestedAt: string; reason: string };
   generatedAt: string;
   season: number;
   nextSession: SessionSummary | null;

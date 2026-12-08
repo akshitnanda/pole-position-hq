@@ -1,14 +1,14 @@
-import { getDashboardData } from "@/lib/dashboard-data";
+import { getResilientDashboardData } from "@/lib/resilient-dashboard";
 
-export const revalidate = 120;
+export const revalidate = 0;
 export const runtime = "nodejs";
 
 export async function GET() {
-  const dashboard = await getDashboardData();
+  const dashboard = await getResilientDashboardData();
 
   return Response.json(dashboard, {
     headers: {
-      "Cache-Control": "s-maxage=120, stale-while-revalidate=300",
+      "Cache-Control": "no-store",
     },
   });
 }

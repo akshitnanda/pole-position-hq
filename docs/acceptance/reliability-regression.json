@@ -1,0 +1,202 @@
+{
+  "phase": "reliability-regression",
+  "serverMode": "production",
+  "capturedAt": "2026-12-08T06:10:50.144Z",
+  "base": "http://127.0.0.1:3012",
+  "runs": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "consoleErrors": [],
+      "readyMs": 722,
+      "performance": {
+        "note": "Not collected in clock-controlled interaction checks. Use test:performance for real-clock paint and transfer measurements."
+      },
+      "pageWidth": 1440,
+      "connectedDesk": "passed: row selection updates track context and carries into Studio; responsive monitor geometry verified",
+      "guideAccessibility": [],
+      "feedAccessibility": [],
+      "guideAndFeeds": "passed: keyboard open/close; explanatory content available; feeds collapsed initially",
+      "workspaceHotkeys": "passed: 2 opens Analysis, 1 returns to Race room, modified shortcut ignored",
+      "raceAnchors": "passed: timing and evidence links scroll and transfer keyboard focus",
+      "fullSheet": "passed: direct link opens the full timing disclosure",
+      "accessibility": [],
+      "deferredPanels": "passed: all secondary panels reveal on scroll without horizontal overflow",
+      "scene": {
+        "status": "ready",
+        "settledMs": 210,
+        "reducedMotion": true
+      },
+      "studioAccessibility": [],
+      "staticFallback": "passed; canvas released",
+      "libraryRevisitAndExport": "passed: explicit reopen, full manual selection, readonly preview",
+      "interactions": "passed"
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "consoleErrors": [],
+      "readyMs": 526,
+      "performance": {
+        "note": "Not collected in clock-controlled interaction checks. Use test:performance for real-clock paint and transfer measurements."
+      },
+      "pageWidth": 390,
+      "connectedDesk": "passed: row selection updates track context and carries into Studio; responsive monitor geometry verified",
+      "guideAccessibility": [],
+      "feedAccessibility": [],
+      "guideAndFeeds": "passed: keyboard open/close; explanatory content available; feeds collapsed initially",
+      "workspaceHotkeys": "passed: 2 opens Analysis, 1 returns to Race room, modified shortcut ignored",
+      "raceAnchors": "passed: timing and evidence links scroll and transfer keyboard focus",
+      "fullSheet": "passed: direct link opens the full timing disclosure",
+      "accessibility": [],
+      "deferredPanels": "passed: all secondary panels reveal on scroll without horizontal overflow",
+      "scene": {
+        "status": "ready",
+        "settledMs": 160,
+        "reducedMotion": true
+      },
+      "studioAccessibility": [],
+      "staticFallback": "passed; canvas released",
+      "interactions": "passed"
+    },
+    {
+      "name": "tablet",
+      "width": 768,
+      "height": 1024,
+      "consoleErrors": [],
+      "readyMs": 529,
+      "performance": {
+        "note": "Not collected in clock-controlled interaction checks. Use test:performance for real-clock paint and transfer measurements."
+      },
+      "pageWidth": 768,
+      "connectedDesk": "passed: row selection updates track context and carries into Studio; responsive monitor geometry verified",
+      "guideAccessibility": [],
+      "feedAccessibility": [],
+      "guideAndFeeds": "passed: keyboard open/close; explanatory content available; feeds collapsed initially",
+      "workspaceHotkeys": "passed: 2 opens Analysis, 1 returns to Race room, modified shortcut ignored",
+      "raceAnchors": "passed: timing and evidence links scroll and transfer keyboard focus",
+      "fullSheet": "passed: direct link opens the full timing disclosure",
+      "accessibility": [],
+      "deferredPanels": "passed: all secondary panels reveal on scroll without horizontal overflow",
+      "scene": {
+        "status": "ready",
+        "settledMs": 145,
+        "reducedMotion": true
+      },
+      "studioAccessibility": [],
+      "staticFallback": "passed; canvas released",
+      "interactions": "passed"
+    },
+    {
+      "name": "small-mobile",
+      "width": 320,
+      "height": 740,
+      "consoleErrors": [],
+      "readyMs": 462,
+      "performance": {
+        "note": "Not collected in clock-controlled interaction checks. Use test:performance for real-clock paint and transfer measurements."
+      },
+      "pageWidth": 320,
+      "connectedDesk": "passed: row selection updates track context and carries into Studio; responsive monitor geometry verified",
+      "guideAccessibility": [],
+      "feedAccessibility": [],
+      "guideAndFeeds": "passed: keyboard open/close; explanatory content available; feeds collapsed initially",
+      "workspaceHotkeys": "passed: 2 opens Analysis, 1 returns to Race room, modified shortcut ignored",
+      "raceAnchors": "passed: timing and evidence links scroll and transfer keyboard focus",
+      "fullSheet": "passed: direct link opens the full timing disclosure",
+      "accessibility": [],
+      "deferredPanels": "passed: all secondary panels reveal on scroll without horizontal overflow",
+      "scene": {
+        "status": "ready",
+        "settledMs": 162,
+        "reducedMotion": true
+      },
+      "studioAccessibility": [],
+      "staticFallback": "passed; canvas released",
+      "interactions": "passed"
+    }
+  ],
+  "errors": [],
+  "fixture": {
+    "generatedAt": "2026-11-04T15:13:33.358Z",
+    "drivers": 24,
+    "timingStatus": "cached"
+  },
+  "failureFixture": {
+    "staleSnapshot": "2026-01-01T00:00:00Z",
+    "timing": "empty",
+    "refresh": "503 retains dashboard",
+    "webglUnavailable": "static artwork, rotation disabled",
+    "strategyWithoutTiming": "passed",
+    "shortViewport": "1440x600"
+  },
+  "compactContractFixtures": [
+    {
+      "variant": "supported-illustration",
+      "expectedImage": "Yas Marina illustrative circuit outline",
+      "messageCount": 24,
+      "accessibility": []
+    },
+    {
+      "variant": "mismatched-circuit",
+      "expectedImage": "Three-sector schematic, not a circuit outline",
+      "messageCount": 24,
+      "accessibility": []
+    },
+    {
+      "variant": "missing-session",
+      "expectedImage": "Three-sector schematic, not a circuit outline",
+      "messageCount": 24,
+      "accessibility": []
+    },
+    {
+      "variant": "missing-driver",
+      "expectedImage": "Yas Marina illustrative circuit outline",
+      "messageCount": 24,
+      "accessibility": []
+    }
+  ],
+  "deferredDebugSuite": "passed: loaded on engineering Analysis entry",
+  "actualApiResponse": {
+    "generatedAt": "2026-12-08T06:09:15.165Z",
+    "recovery": {
+      "source": "server-cache",
+      "requestedAt": "2026-12-08T06:11:24.706Z",
+      "reason": "Serving a server-cached checkpoint. Revalidation runs according to the server cache policy; the original capture time remains authoritative."
+    },
+    "standingsCount": 22,
+    "timingStatus": "cached",
+    "session": {
+      "meetingKey": 1276,
+      "sessionKey": 9839,
+      "sessionName": "Race",
+      "sessionType": "Race",
+      "dateStart": "2025-12-07T13:00:00+00:00",
+      "dateEnd": "2025-12-07T15:00:00+00:00",
+      "circuitName": "Yas Marina Circuit",
+      "countryName": "United Arab Emirates",
+      "countryCode": "UAE",
+      "location": "Yas Island",
+      "gmtOffset": "04:00:00",
+      "isCancelled": false
+    },
+    "entries": 20,
+    "mapCircuit": "Yas Marina Circuit",
+    "layoutKey": "yas-marina",
+    "raceControl": {
+      "flag": "Idle",
+      "eventCount": 0
+    },
+    "sources": {
+      "schedule": "empty",
+      "weather": "empty",
+      "telemetry": "cached",
+      "fantasy": "simulated",
+      "activity": "cached",
+      "raceIntel": "cached",
+      "teamRadio": "cached"
+    }
+  }
+}

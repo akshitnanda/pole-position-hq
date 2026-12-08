@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import type { DashboardData } from "@/lib/types";
 import { dossierColor, dossierLap } from "@/lib/driver-dossier";
 import { evidenceTimestamp } from "@/lib/evidence-time";
+import { formatBriefDate } from "@/lib/pit-wall-presentation";
 import { FEED_STATUS_LABELS } from "@/lib/cockpit-status";
 import styles from "./compact-race-desk.module.css";
 
@@ -39,7 +40,7 @@ export function CompactRaceDesk({ dashboard, selectedId, layout, onSelect, onExp
     <header className={styles.header}>
       <div><span className={styles.eyebrow}>Race desk / {FEED_STATUS_LABELS[timing.status]}</span>
         <h2>{timing.session ? `${timing.session.circuitName} · ${timing.session.sessionName}` : "Session timing unavailable"}</h2>
-        <p>{timing.session ? <>Race date: <time dateTime={timing.session.dateStart}>{evidenceTimestamp(timing.session.dateStart)}</time> · </> : null}Snapshot: {evidenceTimestamp(timing.updatedAt)}</p>
+        <p>{timing.session ? <>Race date: <time dateTime={timing.session.dateStart}>{formatBriefDate(timing.session.dateStart)}</time> · </> : null}Snapshot: {evidenceTimestamp(timing.updatedAt)}</p>
       </div>
       <a href="#full-timing" onClick={() => {
         const sheet = document.getElementById("full-timing");

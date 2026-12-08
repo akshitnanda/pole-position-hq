@@ -1,0 +1,24 @@
+{
+  "capturedAt": "2026-12-08T06:03:03.869Z",
+  "method": "Real production Next server; isolated build/cache; synthetic raw providers; child-only accelerated wall/performance clocks for 120s TTL; real process restart",
+  "stages": [
+    {
+      "stage": "seed",
+      "rows": 2,
+      "capturedAt": "2026-12-08T06:03:06.229Z",
+      "providerRequests": 13
+    },
+    {
+      "stage": "expired + upstream 503",
+      "originalCapturePreserved": true,
+      "rows": 2,
+      "outageRequests": 11
+    },
+    {
+      "stage": "process restarted during outage",
+      "rows": 2,
+      "originalCapturePreserved": true
+    }
+  ],
+  "errors": []
+}

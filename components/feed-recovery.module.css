@@ -1,0 +1,12 @@
+.panel { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 16px 18px; border: 1px solid var(--line); border-left: 3px solid var(--team-accent); border-radius: 10px; background: var(--panel); }
+.label { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+.panel h2 { font-size: 15px; font-weight: 700; margin: 5px 0; }
+.panel p { font-size: 11px; line-height: 1.7; color: var(--muted); max-width: 700px; }
+.panel p + p { margin-top: 7px; }
+.actions { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+.actions button, .actions a { min-height: 36px; padding: 8px 10px; font-size: 11px; text-align: left; cursor: pointer; }
+.actions button { border: 1px solid var(--line); border-radius: 5px; }
+.actions a { text-decoration: underline; text-underline-offset: 3px; }
+.actions button:disabled { opacity: .6; cursor: progress; }
+.actions button:focus-visible, .actions a:focus-visible { outline: 2px solid var(--team-accent); outline-offset: 2px; }
+@media (max-width: 760px) { .panel { align-items: stretch; flex-direction: column; gap: 12px; } .actions { flex-direction: row; flex-wrap: wrap; } .actions button, .actions a { min-height: 44px; } }

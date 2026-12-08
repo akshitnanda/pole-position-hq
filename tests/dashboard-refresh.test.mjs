@@ -107,6 +107,26 @@ test("no race session means no session-scoped feed requests", async () => {
   assert.deepEqual(dashboard.timingTower.entries, []);
 });
 
+test("a hung upstream collection ends within one shared budget, including later provider stages", async () => {
+  const budget = loadModule("lib/dashboard-request-budget.ts", { fetch: () => {} });
+  let requests = 0;
+  const { getDashboardData } = loadModule("lib/dashboard-data.ts", {
+    mocks: { "./dashboard-request-budget": { ...budget, runWithDashboardBudget: task => budget.runWithDashboardBudget(task, 40) } },
+    fetch: (_url, { signal }) => {
+      requests++;
+      return new Promise((_, reject) => {
+        if (signal.aborted) reject(signal.reason);
+        else signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+      });
+    },
+  });
+  const start = performance.now();
+  const dashboard = await getDashboardData();
+  assert.ok(performance.now() - start < 1000, "later stages must not begin fresh timeout/retry windows");
+  assert.ok(requests > 0);
+  assert.deepEqual(dashboard.timingTower.entries, []);
+});
+
 test("refresh timeout resolves with an error while preserving the cached snapshot", async () => {
   const { configureStore } = nativeRequire("@reduxjs/toolkit");
   const { createApi, fetchBaseQuery } = nativeRequire("@reduxjs/toolkit/query/react");
