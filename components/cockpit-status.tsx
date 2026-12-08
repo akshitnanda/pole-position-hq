@@ -8,14 +8,14 @@ import { formatBriefDate } from "@/lib/pit-wall-presentation";
 import styles from "./cockpit-status.module.css";
 import { driverStanding, driverMetric } from "@/lib/driver-metrics";
 
-export function CockpitStatus({ dashboard, driver, onBrief }: {
-  dashboard: DashboardData; driver: DriverInsight | null; onBrief: (mode: PitWallMode) => void;
+export function CockpitStatus({ dashboard, driver, onBrief, compact = false }: {
+  dashboard: DashboardData; driver: DriverInsight | null; onBrief: (mode: PitWallMode) => void; compact?: boolean;
 }) {
   const health = summarizeSourceHealth(dashboard.sources);
   const session = dashboard.nextSession;
   const connection = dashboard.liveTiming.connection;
   const archive = dashboard.timingTower.session;
-  return <section className={styles.shell} aria-label="Race cockpit">
+  return <section className={`${styles.shell} ${compact ? styles.compact : ""}`} aria-label="Race cockpit">
     <div className={styles.strip}>
       <button className={styles.cell} onClick={() => onBrief("weekend-outlook")} aria-label="Open weekend outlook">
         <span className={styles.label}><Activity size={12} /> {scheduleContext(session, dashboard.generatedAt)}</span>

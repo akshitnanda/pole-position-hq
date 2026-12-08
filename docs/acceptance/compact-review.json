@@ -1,0 +1,223 @@
+{
+  "phase": "compact-review",
+  "serverMode": "production",
+  "capturedAt": "2026-12-08T05:27:24.164Z",
+  "base": "http://127.0.0.1:3012",
+  "runs": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "consoleErrors": [],
+      "readyMs": 713,
+      "performance": {
+        "paints": [
+          {
+            "name": "first-paint",
+            "ms": 660
+          },
+          {
+            "name": "first-contentful-paint",
+            "ms": 660
+          }
+        ],
+        "transferredBytes": 480364
+      },
+      "pageWidth": 1440,
+      "connectedDesk": "passed: row selection updates track context and carries into Studio; responsive monitor geometry verified",
+      "guideAccessibility": [],
+      "feedAccessibility": [],
+      "guideAndFeeds": "passed: keyboard open/close; explanatory content available; feeds collapsed initially",
+      "workspaceHotkeys": "passed: 2 opens Analysis, 1 returns to Race room, modified shortcut ignored",
+      "raceAnchors": "passed: timing and evidence links scroll and transfer keyboard focus",
+      "fullSheet": "passed: direct link opens the full timing disclosure",
+      "accessibility": [],
+      "deferredPanels": "passed: all secondary panels reveal on scroll without horizontal overflow",
+      "scene": {
+        "status": "ready",
+        "settledMs": 231,
+        "reducedMotion": true
+      },
+      "studioAccessibility": [],
+      "staticFallback": "passed; canvas released",
+      "libraryRevisitAndExport": "passed: explicit reopen, full manual selection, readonly preview",
+      "interactions": "passed"
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "consoleErrors": [],
+      "readyMs": 623,
+      "performance": {
+        "paints": [
+          {
+            "name": "first-paint",
+            "ms": 72
+          },
+          {
+            "name": "first-contentful-paint",
+            "ms": 72
+          }
+        ],
+        "transferredBytes": 480364
+      },
+      "pageWidth": 390,
+      "connectedDesk": "passed: row selection updates track context and carries into Studio; responsive monitor geometry verified",
+      "guideAccessibility": [],
+      "feedAccessibility": [],
+      "guideAndFeeds": "passed: keyboard open/close; explanatory content available; feeds collapsed initially",
+      "workspaceHotkeys": "passed: 2 opens Analysis, 1 returns to Race room, modified shortcut ignored",
+      "raceAnchors": "passed: timing and evidence links scroll and transfer keyboard focus",
+      "fullSheet": "passed: direct link opens the full timing disclosure",
+      "accessibility": [],
+      "deferredPanels": "passed: all secondary panels reveal on scroll without horizontal overflow",
+      "scene": {
+        "status": "ready",
+        "settledMs": 145,
+        "reducedMotion": true
+      },
+      "studioAccessibility": [],
+      "staticFallback": "passed; canvas released",
+      "interactions": "passed"
+    },
+    {
+      "name": "tablet",
+      "width": 768,
+      "height": 1024,
+      "consoleErrors": [],
+      "readyMs": 354,
+      "performance": {
+        "paints": [
+          {
+            "name": "first-paint",
+            "ms": 148
+          },
+          {
+            "name": "first-contentful-paint",
+            "ms": 148
+          }
+        ],
+        "transferredBytes": 480364
+      },
+      "pageWidth": 768,
+      "connectedDesk": "passed: row selection updates track context and carries into Studio; responsive monitor geometry verified",
+      "guideAccessibility": [],
+      "feedAccessibility": [],
+      "guideAndFeeds": "passed: keyboard open/close; explanatory content available; feeds collapsed initially",
+      "workspaceHotkeys": "passed: 2 opens Analysis, 1 returns to Race room, modified shortcut ignored",
+      "raceAnchors": "passed: timing and evidence links scroll and transfer keyboard focus",
+      "fullSheet": "passed: direct link opens the full timing disclosure",
+      "accessibility": [],
+      "deferredPanels": "passed: all secondary panels reveal on scroll without horizontal overflow",
+      "scene": {
+        "status": "ready",
+        "settledMs": 159,
+        "reducedMotion": true
+      },
+      "studioAccessibility": [],
+      "staticFallback": "passed; canvas released",
+      "interactions": "passed"
+    },
+    {
+      "name": "small-mobile",
+      "width": 320,
+      "height": 740,
+      "consoleErrors": [],
+      "readyMs": 591,
+      "performance": {
+        "paints": [
+          {
+            "name": "first-paint",
+            "ms": 72
+          },
+          {
+            "name": "first-contentful-paint",
+            "ms": 72
+          }
+        ],
+        "transferredBytes": 393930
+      },
+      "pageWidth": 320,
+      "connectedDesk": "passed: row selection updates track context and carries into Studio; responsive monitor geometry verified",
+      "guideAccessibility": [],
+      "feedAccessibility": [],
+      "guideAndFeeds": "passed: keyboard open/close; explanatory content available; feeds collapsed initially",
+      "workspaceHotkeys": "passed: 2 opens Analysis, 1 returns to Race room, modified shortcut ignored",
+      "raceAnchors": "passed: timing and evidence links scroll and transfer keyboard focus",
+      "fullSheet": "passed: direct link opens the full timing disclosure",
+      "accessibility": [],
+      "deferredPanels": "passed: all secondary panels reveal on scroll without horizontal overflow",
+      "scene": {
+        "status": "ready",
+        "settledMs": 149,
+        "reducedMotion": true
+      },
+      "studioAccessibility": [],
+      "staticFallback": "passed; canvas released",
+      "interactions": "passed"
+    }
+  ],
+  "errors": [],
+  "fixture": {
+    "generatedAt": "2026-11-04T15:13:33.358Z",
+    "drivers": 24,
+    "timingStatus": "cached"
+  },
+  "failureFixture": {
+    "staleSnapshot": "2026-01-01T00:00:00Z",
+    "timing": "empty",
+    "refresh": "503 retains dashboard",
+    "webglUnavailable": "static artwork, rotation disabled",
+    "strategyWithoutTiming": "passed",
+    "shortViewport": "1440x600"
+  },
+  "compactContractFixtures": [
+    {
+      "variant": "supported-illustration",
+      "expectedImage": "Yas Marina illustrative circuit outline",
+      "messageCount": 24,
+      "accessibility": []
+    },
+    {
+      "variant": "mismatched-circuit",
+      "expectedImage": "Three-sector schematic, not a circuit outline",
+      "messageCount": 24,
+      "accessibility": []
+    },
+    {
+      "variant": "missing-session",
+      "expectedImage": "Three-sector schematic, not a circuit outline",
+      "messageCount": 24,
+      "accessibility": []
+    },
+    {
+      "variant": "missing-driver",
+      "expectedImage": "Yas Marina illustrative circuit outline",
+      "messageCount": 24,
+      "accessibility": []
+    }
+  ],
+  "deferredDebugSuite": "passed: loaded on engineering Analysis entry",
+  "actualApiResponse": {
+    "generatedAt": "2026-12-08T05:26:38.759Z",
+    "timingStatus": "empty",
+    "session": null,
+    "entries": 0,
+    "mapCircuit": "Circuit unavailable",
+    "layoutKey": "fallback",
+    "raceControl": {
+      "flag": "Idle",
+      "eventCount": 0
+    },
+    "sources": {
+      "schedule": "fallback",
+      "weather": "empty",
+      "telemetry": "empty",
+      "fantasy": "simulated",
+      "activity": "cached",
+      "raceIntel": "empty",
+      "teamRadio": "empty"
+    }
+  }
+}

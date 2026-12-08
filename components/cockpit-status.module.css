@@ -10,6 +10,9 @@ button.cell:disabled { cursor: default; opacity: .6; }
 .cell strong { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 16px; font-weight: 700; letter-spacing: -.025em; }
 .cell strong svg { flex-shrink: 0; color: var(--muted); }
 .meta { font-size: 11px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; }
+.compact .cell { padding: 10px 14px; gap: 4px; }
+.compact .cell strong { font-size: 14px; }
+.compact .cell:last-child .meta ~ .meta { display: none; }
 .health { border-top: 1px solid var(--line); }
 .health summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; padding: 10px 20px; font-size: 10px; }
 .health summary::-webkit-details-marker { display: none; }

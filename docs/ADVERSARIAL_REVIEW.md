@@ -19,6 +19,8 @@
 
 ## Evidence and outstanding acceptance
 
+The compact Race Desk pass connects bounded timing, selected-driver sector/circuit context and an explicitly independent race-control channel. It adds narrow-screen stacking and direct full-sheet access, fixes populated-channel keyboard scrolling, and verifies session/driver/circuit mismatch cases. See [the compact review](COMPACT_RACE_DESK_REVIEW.md) for findings, evidence and remaining limits.
+
 Pass 4 profiles the initial dependency graph, defers debug-only telemetry libraries, pauses absent-view replay and defers offscreen panel rendering. The expanded review checks desktop dark mode, panel revelation on scroll, saved-library revisit semantics, complete export selection and on-demand debug functionality. Visual inspection identified faint dark-mode sector text despite an empty axe report; a brighter dark-theme token addresses it. See `docs/COLD_LOAD_REVIEW.md` for raw measurements and the remaining cold first-paint limitation.
 
 Pass 3 adds a searchable driver collection so Studio supports browsing beyond its dropdown. Card selection returns focus and scroll position to the selected reveal. A separate dossier defect was corrected: a missing timing row no longer suppresses strategy from the same session. These interaction and responsive changes still require visual acceptance below.

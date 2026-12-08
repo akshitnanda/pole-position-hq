@@ -77,6 +77,7 @@ import { DriverGrid } from "@/components/driver-grid";
 import { evidenceTimestamp } from "@/lib/evidence-time";
 import { driverStanding, driverMetric } from "@/lib/driver-metrics";
 import { WorkspaceNavigation, WorkspaceHeading, RaceReadingGuide } from "@/components/workspace-navigation";
+import { CompactRaceDesk } from "@/components/compact-race-desk";
 import type { PitWallMode } from "@/lib/pit-wall-ai";
 import { formatBriefDate } from "@/lib/pit-wall-presentation";
 import { briefCheckpointKey, listBriefCheckpoints, updateBriefCheckpoint, type BriefCheckpoints, type BriefLibraryEntry } from "@/lib/brief-checkpoints";
@@ -2497,12 +2498,12 @@ function LiveActionDock({
                   Track map
                 </span>
                 <span className="text-[10px] uppercase tracking-[0.16em] text-white/48">
-                  {liveTiming.connection === "websocket" ? "current event" : "session replay"}
+                  Illustrated race order
                 </span>
               </div>
               <div className="mt-2 text-base font-semibold text-white">{circuitName}</div>
               <div className="text-[12px] text-white/55">
-                {layout.name} layout, scrub synced to telemetry
+                {layout.name} illustration. Placement follows race order, not GPS; scrubber selects telemetry samples.
               </div>
             </div>
             <div className="flex flex-wrap justify-end gap-2">
@@ -2523,7 +2524,7 @@ function LiveActionDock({
                 </span>
               ) : null}
               <span className="rounded-full border border-white/12 bg-white/8 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/70">
-                {liveTiming.connection === "websocket" ? "Live" : liveTiming.connection === "eventsource" ? "Replay" : "Offline"}
+                {liveTiming.connection === "websocket" ? "Transport connected" : liveTiming.connection === "eventsource" ? "Replay transport" : "Offline"}
               </span>
             </div>
           </div>
@@ -3550,7 +3551,7 @@ function TimingBoardPanel({
   );
   const sourceTone = getFeedTone(timing.status);
 
-  if (!timing.entries.length) {
+  if (!timing.session || !timing.entries.length) {
     return (
       <Panel>
         <div className="eyebrow">Race timing</div>
@@ -5357,7 +5358,7 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
         target?.tagName === "INPUT" ||
         target?.tagName === "TEXTAREA" ||
         target?.isContentEditable ||
-        target?.closest("button, a, select, summary, dialog, [role='tab'], [role='combobox']") ||
+        target?.closest("button, a, select, summary, dialog, [role='tab'], [role='combobox'], [data-race-scroll]") ||
         target?.getAttribute("role") === "slider"
       ) {
         return;
@@ -5416,7 +5417,7 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
       <WorkspaceNavigation active={activeTab} season={data.season} driver={selectedDriver} savedCount={briefLibrary.length}
         onChange={setActiveTab} onBrief={() => { setBriefMode("driver-focus"); setActiveTab("analysis"); }}
         onSavedBriefs={() => { setActiveTab("analysis"); setLibraryOpenRequest(value => value + 1); }} />
-      <div id="workspace-content" className="workspace-content">
+      <div id="workspace-content" className="workspace-content" data-race-desk={activeTab === "live" && !driverStudio}>
       <header className="app-header relative z-40 flex flex-col items-stretch justify-between gap-3 border-b border-[var(--line)] pb-3 sm:flex-row sm:items-center sm:gap-4">
         <div className="flex min-w-0 items-center gap-3 sm:gap-4">
           <div className="grid h-9 w-9 shrink-0 place-items-center bg-[var(--team-accent)] text-[11px] font-black tracking-[-0.04em] text-[var(--theme-on-accent)] sm:h-10 sm:w-10">
@@ -5538,11 +5539,24 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
         });
       }}/>}
 
-      <CockpitStatus dashboard={data} driver={selectedDriver}
+      <CockpitStatus dashboard={data} driver={selectedDriver} compact={activeTab === "live" && !driverStudio}
         onBrief={(mode) => { setBriefMode(mode); setActiveTab("analysis"); }} />
 
       {activeTab === "live" && !driverStudio ? (
         <div className="grid gap-4 sm:gap-5">
+          <div className="order-1 min-w-0">
+            <WidgetBoundary label="Compact race desk">
+              <CompactRaceDesk dashboard={{ ...data, timingTower }} selectedId={effectiveSelectedDriverId}
+                layout={timingTower.session && data.trackMap.circuitName === timingTower.session.circuitName && TRACK_LAYOUTS[data.trackMap.layoutKey] ? getTrackLayout(data.trackMap.layoutKey, data.trackMap.circuitName) : null}
+                onSelect={selectDriver} onExplore={() => {
+                  setDriverStudio(true);
+                  window.requestAnimationFrame(() => {
+                    document.getElementById("driver-showcase-name")?.focus({ preventScroll: true });
+                    document.getElementById("driver-showcase")?.scrollIntoView({ block: "start", behavior: "instant" });
+                  });
+                }} />
+            </WidgetBoundary>
+          </div>
           <div className="deferred-race-panel order-2 min-w-0">
             <HeaderHero
               dashboard={data}
@@ -5564,7 +5578,8 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
             </div>
           </details>
 
-          <div id="race-timing" tabIndex={-1} className="race-anchor order-1 min-w-0">
+          <details id="full-timing" tabIndex={-1} className="race-secondary-drawer race-anchor order-5 min-w-0">
+            <summary>Full timing sheet & sectors <span>All recorded intervals, sectors, tyres and pit stops</span></summary>
             <WidgetBoundary label="Live timing">
               <TimingBoardPanel
                 timing={timingTower}
@@ -5572,9 +5587,11 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
                 onSelect={selectDriver}
               />
             </WidgetBoundary>
-          </div>
+          </details>
 
-          <div id="race-evidence" tabIndex={-1} className="race-anchor deferred-race-panel order-4 grid min-w-0 gap-4 sm:gap-5 xl:grid-cols-[minmax(0,0.85fr)_minmax(420px,1.15fr)]">
+          <details className="race-secondary-drawer order-4 min-w-0">
+            <summary>Telemetry & briefing workspace <span>Inspect the sample scrubber and supporting brief</span></summary>
+            <div className="grid min-w-0 gap-4 p-3 sm:gap-5 xl:grid-cols-[minmax(0,0.85fr)_minmax(420px,1.15fr)]">
             <BriefingPanel
               dashboard={data}
               selectedDriver={selectedDriver}
@@ -5597,7 +5614,8 @@ export function DashboardClient({ initialData }: { initialData: DashboardData })
                 onScrub={scrubTo}
               />
             </WidgetBoundary>
-          </div>
+            </div>
+          </details>
         </div>
       ) : null}
 

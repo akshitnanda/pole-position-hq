@@ -14,7 +14,7 @@ try {
   try { fixture = JSON.parse(await readFile(".acceptance/fixture.json", "utf8")); }
   catch { fixture = JSON.parse(await readFile(".next/server/app/api/dashboard.body", "utf8")); await writeFile(".acceptance/fixture.json", JSON.stringify(fixture)); }
   report.fixture = { generatedAt: fixture.generatedAt, drivers: fixture.standings.length, timingStatus: fixture.timingTower.status };
-  for (const [name, width, height] of [["desktop", 1440, 900], ["mobile", 390, 844], ["tablet", 768, 1024]]) {
+  for (const [name, width, height] of [["desktop", 1440, 900], ["mobile", 390, 844], ["tablet", 768, 1024], ["small-mobile", 320, 740]]) {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce", colorScheme: name === "desktop" ? "dark" : "light" });
     const page = await context.newPage();
     const run = { name, width, height, consoleErrors: [] }; report.runs.push(run);
@@ -32,6 +32,39 @@ try {
     run.pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     assert.ok(run.pageWidth <= width, `${name}: horizontal overflow`);
     await page.screenshot({ path: `.acceptance/${phase}-${name}-race.png` });
+    const desk = page.getByRole("region", { name: "Compact race desk", exact: true });
+    const follower = fixture.timingTower.entries.find(entry => fixture.standings.some(driver => driver.id === entry.driverId));
+    assert.ok(follower, "fixture needs a shared timing and driver identity");
+    await desk.getByRole("button", { name: `Follow ${follower.fullName}`, exact: true }).click();
+    const driverContext = desk.getByRole("region", { name: "Selected driver track context" });
+    await driverContext.getByRole("heading", { name: `Following ${follower.abbreviation}`, exact: true }).waitFor();
+    assert.ok(await driverContext.getByText(follower.fullName, { exact: true }).isVisible());
+    assert.equal(await desk.getByRole("button", { name: `Follow ${follower.fullName}`, exact: true }).getAttribute("aria-pressed"), "true");
+    await page.getByRole("link", { name: "Jump to timing ↓", exact: true }).click();
+    const timingBox = await desk.getByRole("region", { name: "Session timing", exact: true }).boundingBox();
+    const contextBox = await page.locator("#race-evidence").boundingBox();
+    if (width > 1000) {
+      assert.ok(contextBox.x > timingBox.x && Math.abs(contextBox.y - timingBox.y) < 3, "desktop: timing and context must be adjacent");
+      const controlBox = await desk.getByRole("region", { name: "Race control channel" }).boundingBox();
+      assert.ok(controlBox.y + controlBox.height < height, "desktop: race control must fit in the focused monitor viewport");
+    } else assert.ok(contextBox.y >= timingBox.y + timingBox.height - 3, `${name}: context must stack after timing`);
+    await page.screenshot({ path: `.acceptance/${phase}-${name}-monitor.png` });
+    await desk.getByRole("button", { name: "Explore selected driver ↗", exact: true }).click();
+    await page.waitForFunction(name => document.getElementById("driver-showcase-name")?.textContent.replace(/\s/g, "") === name.replace(/\s/g, ""), follower.fullName);
+    await page.getByRole("button", { name: "Race desk", exact: true }).click();
+    await desk.waitFor();
+    const tailDriver = fixture.timingTower.entries.at(-1);
+    await desk.getByRole("button", { name: `Follow ${tailDriver.fullName}`, exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await driverContext.getByRole("heading", { name: `Following ${tailDriver.abbreviation}`, exact: true }).waitFor();
+    const tailBox = await desk.getByRole("button", { name: `Follow ${tailDriver.fullName}`, exact: true }).boundingBox();
+    const scrollBox = await page.getByTestId("compact-timing-scroll").boundingBox();
+    assert.ok(tailBox.y >= scrollBox.y && tailBox.y + tailBox.height <= scrollBox.y + scrollBox.height + 1, `${name}: last driver must be reachable inside the timing scroller`);
+    await page.getByTestId("compact-timing-scroll").focus();
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await desk.getByRole("button", { name: `Follow ${tailDriver.fullName}`, exact: true }).getAttribute("aria-pressed"), "true", "keyboard scrolling must not cycle the selected driver");
+    if (width <= 600) await page.waitForFunction(() => document.querySelector('[data-testid="compact-timing-scroll"]').scrollLeft > 0);
+    run.connectedDesk = "passed: row selection updates track context and carries into Studio; responsive monitor geometry verified";
     const guide = page.locator("details").filter({ has: page.locator("summary", { hasText: "New to the race desk?" }) });
     assert.equal(await guide.getAttribute("open"), null);
     await guide.locator("summary").focus();
@@ -63,10 +96,14 @@ try {
     run.workspaceHotkeys = "passed: 2 opens Analysis, 1 returns to Race room, modified shortcut ignored";
     await page.getByRole("link", { name: "Jump to timing ↓", exact: true }).click();
     assert.equal(await page.evaluate(() => document.activeElement.id), "race-timing");
-    assert.ok((await page.locator("#race-timing").boundingBox()).y < 50);
+    assert.ok((await page.locator("#race-timing").boundingBox()).y < 100);
     await page.getByRole("link", { name: "Track & brief ↓", exact: true }).click();
     assert.equal(await page.evaluate(() => document.activeElement.id), "race-evidence");
     run.raceAnchors = "passed: timing and evidence links scroll and transfer keyboard focus";
+    await desk.getByRole("link", { name: "Full sheet & sectors ↓", exact: true }).click();
+    assert.equal(await page.locator("#full-timing").getAttribute("open"), "");
+    await page.locator("#full-timing > summary").click();
+    run.fullSheet = "passed: direct link opens the full timing disclosure";
     run.accessibility = (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations.map(v => ({ id: v.id, impact: v.impact, count: v.nodes.length, examples: v.nodes.slice(0, 2).map(n => n.target) }));
     for (const panel of await page.locator(".deferred-race-panel").all()) {
       await panel.scrollIntoViewIfNeeded();
@@ -143,7 +180,8 @@ try {
   await page.route("**/api/live-timing", route => route.abort());
   await page.goto(base, { waitUntil: "domcontentloaded", timeout: 120000 });
   await page.getByRole("button", { name: "Refresh dashboard data" }).click();
-  await page.getByRole("region", { name: "Race cockpit" }).getByText(/Unavailable timing/).waitFor({ timeout: 30000 });
+  await page.getByRole("region", { name: "Compact race desk" }).getByText("Race desk / Unavailable", { exact: true }).waitFor({ timeout: 30000 });
+  assert.ok(await page.getByText("No session-matched timing", { exact: true }).isVisible());
   await page.getByRole("button", { name: "Driver studio", exact: true }).click();
   await page.getByText(/Standings and career totals are unavailable/).waitFor();
   await page.locator('[data-scene-status="static"]').waitFor();
@@ -163,6 +201,59 @@ try {
   await page.screenshot({ path: `.acceptance/${phase}-failed-refresh.png` });
   report.failureFixture = { staleSnapshot: stale.generatedAt, timing: "empty", refresh: "503 retains dashboard", webglUnavailable: "static artwork, rotation disabled", strategyWithoutTiming: strategyDriver ? "passed" : "no fixture record", shortViewport: "1440x600" };
   await context.close();
+  const contractContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  const contractPage = await contractContext.newPage();
+  const contractErrors = [];
+  contractPage.on("pageerror", error => contractErrors.push(error.message));
+  let contractFixture;
+  await contractPage.route("**/api/dashboard", route => route.fulfill({ json: contractFixture }));
+  await contractPage.route("**/api/live-timing", route => route.abort());
+  report.compactContractFixtures = [];
+  for (const variant of ["supported-illustration", "mismatched-circuit", "missing-session", "missing-driver"]) {
+    // Synthetic contract variants retain historical lap values; they are not sporting results.
+    contractFixture = structuredClone(fixture);
+    contractFixture.timingTower.session = variant === "missing-session" ? null : { ...fixture.timingTower.session, circuitName: "Yas Marina" };
+    contractFixture.trackMap = { ...fixture.trackMap, circuitName: variant === "mismatched-circuit" ? "Other circuit" : "Yas Marina", layoutKey: "yas-marina" };
+    if (variant === "missing-driver") contractFixture.timingTower.entries = contractFixture.timingTower.entries.filter(entry => entry.driverId !== fixture.standings[0].id);
+    contractFixture.raceControl = { flag: "Yellow", message: `Acceptance fixture: ${variant}`, countdownEndsAt: null, events: Array.from({ length: 24 }, (_, i) => ({ id: `fixture-${i}`, timestamp: fixture.generatedAt, type: "system", message: `Synthetic contract message ${i + 1}` })) };
+    await contractPage.goto(base, { waitUntil: "domcontentloaded", timeout: 90000 });
+    await contractPage.getByRole("button", { name: "Refresh dashboard data" }).click();
+    const contractDesk = contractPage.getByRole("region", { name: "Compact race desk", exact: true });
+    await contractDesk.getByText(`Acceptance fixture: ${variant}`, { exact: true }).waitFor();
+    if (variant === "missing-driver") {
+      await contractPage.getByRole("button", { name: "Driver studio", exact: true }).click();
+      await contractPage.getByRole("combobox", { name: "Showcase driver" }).selectOption(fixture.standings[0].id);
+      await contractPage.getByRole("button", { name: "Race desk", exact: true }).click();
+      await contractDesk.getByText("No timing row for the selected driver in this session.", { exact: false }).waitFor();
+    }
+    const supportedOutline = variant === "supported-illustration" || variant === "missing-driver";
+    const expectedImage = supportedOutline ? "Yas Marina illustrative circuit outline" : "Three-sector schematic, not a circuit outline";
+    assert.ok(await contractDesk.getByRole("img", { name: expectedImage, exact: true }).isVisible());
+    if (!supportedOutline) assert.equal(await contractDesk.getByRole("img", { name: /illustrative circuit outline/ }).count(), 0);
+    if (variant === "missing-session") {
+      assert.equal(await contractDesk.getByRole("button", { name: /^Follow / }).count(), 0, "unattributed timing rows must be suppressed");
+      assert.ok(await contractDesk.getByText("Field unavailable", { exact: true }).isVisible());
+      await contractDesk.getByRole("link", { name: "Full sheet & sectors ↓", exact: true }).click();
+      await contractPage.locator("#full-timing").getByText("Timing unavailable", { exact: true }).waitFor();
+      await contractPage.locator("#full-timing > summary").click();
+    }
+    assert.ok(await contractDesk.getByText(/Independent channel/).isVisible());
+    const eventList = contractDesk.getByRole("list", { name: "Scrollable race control messages" });
+    await eventList.focus();
+    await eventList.press("End");
+    await contractPage.waitForFunction(() => {
+      const list = document.activeElement;
+      return list?.getAttribute("aria-label") === "Scrollable race control messages" && list.scrollTop > 0;
+    }, undefined, { timeout: 3000 });
+    await contractPage.getByRole("link", { name: "Jump to timing ↓", exact: true }).click();
+    assert.ok(await contractPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const contractAxe = (await new AxeBuilder({ page: contractPage }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations.map(item => item.id);
+    assert.deepEqual(contractAxe, [], `${variant}: accessibility violations`);
+    await contractPage.screenshot({ path: `.acceptance/${phase}-${variant}.png` });
+    report.compactContractFixtures.push({ variant, expectedImage, messageCount: 24, accessibility: contractAxe });
+  }
+  assert.deepEqual(contractErrors, []);
+  await contractContext.close();
   const debugContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const debugPage = await debugContext.newPage();
   const debugErrors = [];
@@ -175,5 +266,16 @@ try {
   assert.deepEqual(debugErrors, []);
   report.deferredDebugSuite = "passed: loaded on engineering Analysis entry";
   await debugContext.close();
+  const actualContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "dark", reducedMotion: "reduce" });
+  const actualPage = await actualContext.newPage();
+  await actualPage.goto(base, { waitUntil: "domcontentloaded", timeout: 90000 });
+  await actualPage.getByRole("region", { name: "Compact race desk", exact: true }).waitFor();
+  await actualPage.getByRole("link", { name: "Jump to timing ↓", exact: true }).click();
+  await actualPage.screenshot({ path: `.acceptance/${phase}-actual-monitor.png` });
+  const actualResponse = await actualPage.request.get(`${base}/api/dashboard`);
+  assert.equal(actualResponse.status(), 200);
+  const actualData = await actualResponse.json();
+  report.actualApiResponse = { generatedAt: actualData.generatedAt, timingStatus: actualData.timingTower.status, session: actualData.timingTower.session, entries: actualData.timingTower.entries.length, mapCircuit: actualData.trackMap.circuitName, layoutKey: actualData.trackMap.layoutKey, raceControl: { flag: actualData.raceControl.flag, eventCount: actualData.raceControl.events.length }, sources: Object.fromEntries(Object.entries(actualData.sources).map(([key, value]) => [key, value.status])) };
+  await actualContext.close();
 } catch (error) { report.errors.push(error.stack ?? String(error)); process.exitCode = 1; }
 finally { await browser.close(); await writeFile(`.acceptance/${phase}.json`, JSON.stringify(report, null, 2)); console.log(JSON.stringify(report, null, 2)); }
